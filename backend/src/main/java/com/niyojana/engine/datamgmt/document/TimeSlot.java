@@ -28,7 +28,12 @@ import java.time.Instant;
 @Document(collection = "time_slots")
 @CompoundIndexes({
         @CompoundIndex(name = "inst_day_start_unique_idx", def = "{'institutionId': 1, 'dayOfWeek': 1, 'startTime': 1}", unique = true),
-        @CompoundIndex(name = "inst_day_slot_idx", def = "{'institutionId': 1, 'dayOfWeek': 1, 'periodIndex': 1}")
+        @CompoundIndex(
+                name = "inst_day_period_unique_idx",
+                def = "{'institutionId': 1, 'dayOfWeek': 1, 'periodIndex': 1}",
+                unique = true,
+                partialFilter = "{'slotType': 'ACADEMIC_PERIOD'}"
+        )
 })
 @ValidTimeRange
 public class TimeSlot implements TimeInterval {

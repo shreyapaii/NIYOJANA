@@ -9,8 +9,11 @@ import java.util.Optional;
 
 @Repository
 public interface BusRouteRepository extends MongoRepository<BusRoute, String> {
+    Optional<BusRoute> findByInstitutionIdAndId(String institutionId, String id);
     List<BusRoute> findByInstitutionId(String institutionId);
     List<BusRoute> findByInstitutionIdAndActiveTrue(String institutionId);
     Optional<BusRoute> findByInstitutionIdAndRouteName(String institutionId, String routeName);
     boolean existsByInstitutionIdAndRouteName(String institutionId, String routeName);
+    boolean existsByInstitutionIdAndId(String institutionId, String id);
+    void deleteByInstitutionIdAndId(String institutionId, String id);
 }

@@ -11,6 +11,7 @@ import java.util.Optional;
 
 @Repository
 public interface TimeSlotRepository extends MongoRepository<TimeSlot, String> {
+    Optional<TimeSlot> findByInstitutionIdAndId(String institutionId, String id);
     List<TimeSlot> findByInstitutionId(String institutionId);
     List<TimeSlot> findByInstitutionIdAndDayOfWeek(String institutionId, DayOfWeek dayOfWeek);
     List<TimeSlot> findByInstitutionIdAndSlotType(String institutionId, SlotType slotType);
@@ -18,4 +19,6 @@ public interface TimeSlotRepository extends MongoRepository<TimeSlot, String> {
     Optional<TimeSlot> findByInstitutionIdAndDayOfWeekAndPeriodIndex(String institutionId, DayOfWeek dayOfWeek, Integer periodIndex);
     Optional<TimeSlot> findByInstitutionIdAndDayOfWeekAndStartTime(String institutionId, DayOfWeek dayOfWeek, String startTime);
     boolean existsByInstitutionIdAndDayOfWeekAndStartTime(String institutionId, DayOfWeek dayOfWeek, String startTime);
+    boolean existsByInstitutionIdAndId(String institutionId, String id);
+    void deleteByInstitutionIdAndId(String institutionId, String id);
 }

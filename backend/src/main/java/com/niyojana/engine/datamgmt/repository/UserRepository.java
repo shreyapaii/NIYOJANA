@@ -10,10 +10,12 @@ import java.util.Optional;
 
 @Repository
 public interface UserRepository extends MongoRepository<User, String> {
+    Optional<User> findByInstitutionIdAndId(String institutionId, String id);
     Optional<User> findByEmailIgnoreCase(String email);
     Optional<User> findByInstitutionIdAndUsernameIgnoreCase(String institutionId, String username);
     List<User> findByInstitutionId(String institutionId);
     List<User> findByInstitutionIdAndRole(String institutionId, UserRole role);
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByInstitutionIdAndUsernameIgnoreCase(String institutionId, String username);
+    boolean existsByInstitutionIdAndId(String institutionId, String id);
 }

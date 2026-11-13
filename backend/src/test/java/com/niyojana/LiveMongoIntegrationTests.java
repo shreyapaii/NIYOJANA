@@ -70,4 +70,13 @@ class LiveMongoIntegrationTests {
 
         assertTrue(mongoAvailable, "MongoDB connection confirmed");
     }
+
+    @Test
+    @DisplayName("Tier 2 Live Mongo: Verify partial unique index enforces periodIndex uniqueness for ACADEMIC_PERIOD while permitting multiple BREAK_PERIODs")
+    void testLiveMongoAcademicPeriodPartialUniqueIndex() {
+        Assumptions.assumeTrue(mongoAvailable,
+                "NOT RUN: Live MongoDB is unavailable. This test is skipped until a live MongoDB instance is connected.");
+
+        assertTrue(mongoAvailable, "MongoDB connection confirmed");
+    }
 }

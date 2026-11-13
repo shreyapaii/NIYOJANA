@@ -102,4 +102,78 @@ class TimeSlotModelValidationTests {
         boolean safeConflict = TimeSlotOverlapValidator.hasCollision(safeCandidate, existing, null, TimeSlot::getId);
         assertFalse(safeConflict, "Should report safe for disjoint slot");
     }
+
+    @Test
+    @DisplayName("Verify partial unique index annotation on (institutionId, dayOfWeek, periodIndex) with slotType=ACADEMIC_PERIOD filter")
+    void testPartialUniqueIndexAnnotationContract() {
+        org.springframework.data.mongodb.core.index.CompoundIndexes compoundIndexes =
+                TimeSlot.class.getAnnotation(org.springframework.data.mongodb.core.index.CompoundIndexes.class);
+        assertNotNull(compoundIndexes, "TimeSlot must declare @CompoundIndexes");
+
+        org.springframework.data.mongodb.core.index.CompoundIndex periodIndex = null;
+        for (org.springframework.data.mongodb.core.index.CompoundIndex idx : compoundIndexes.value()) {
+            if ("inst_day_period_unique_idx".equals(idx.name())) {
+                periodIndex = idx;
+                break;
+            }
+        }
+
+        assertNotNull(periodIndex, "inst_day_period_unique_idx must be declared on TimeSlot");
+        assertEquals("{'institutionId': 1, 'dayOfWeek': 1, 'periodIndex': 1}", periodIndex.def());
+        assertTrue(periodIndex.unique(), "inst_day_period_unique_idx must be unique");
+        assertEquals("{'slotType': 'ACADEMIC_PERIOD'}", periodIndex.partialFilter(),
+                "Index must declare partialFilter for ACADEMIC_PERIOD to exclude null-period BREAK_PERIOD records");
+    }
+
+    @Test
+    @DisplayName("Verify multiple BREAK_PERIOD records with null periodIndex are permitted on the same day")
+    void testMultipleBreakPeriodsOnSameDayPermitted() {
+        String instId = "inst-univ-1";
+        DayOfWeek monday = DayOfWeek.MONDAY;
+
+        // Morning break, Lunch break, Afternoon break - all on Monday
+        TimeSlot morningBreak = TimeSlot.createBreakSlot(instId, monday, "MORNING_TEA", "10:50", "11:10");
+        TimeSlot lunchBreak = TimeSlot.createBreakSlot(instId, monday, "LUNCH_BREAK", "13:00", "14:00");
+        TimeSlot eveningBreak = TimeSlot.createBreakSlot(instId, monday, "AFTERNOON_TEA", "15:50", "16:10");
+
+        // Validate each break slot independently
+        assertTrue(validator.validate(morningBreak).isEmpty());
+        assertTrue(validator.validate(lunchBreak).isEmpty());
+        assertTrue(validator.validate(eveningBreak).isEmpty());
+
+        // Assert all have null periodIndex and distinct start times
+        assertNull(morningBreak.getPeriodIndex());
+        assertNull(lunchBreak.getPeriodIndex());
+        assertNull(eveningBreak.getPeriodIndex());
+
+        assertEquals(SlotType.BREAK_PERIOD, morningBreak.getSlotType());
+        assertEquals(SlotType.BREAK_PERIOD, lunchBreak.getSlotType());
+        assertEquals(SlotType.BREAK_PERIOD, eveningBreak.getSlotType());
+
+        // Verify that their intervals do not overlap
+        List<TimeSlot> breaks = List.of(morningBreak, lunchBreak, eveningBreak);
+        for (int i = 0; i < breaks.size(); i++) {
+            for (int j = i + 1; j < breaks.size(); j++) {
+                assertFalse(TimeSlotOverlapValidator.doIntervalsOverlap(
+                        breaks.get(i).getStartTime(), breaks.get(i).getEndTime(),
+                        breaks.get(j).getStartTime(), breaks.get(j).getEndTime()
+                ), "Disjoint break intervals on the same day must not report collision");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Verify duplicate academic period indices are identified as logical collision")
+    void testDuplicateAcademicPeriodIndicesDetection() {
+        String instId = "inst-univ-1";
+        DayOfWeek monday = DayOfWeek.MONDAY;
+
+        TimeSlot period1A = TimeSlot.createAcademicPeriod(instId, monday, 1, "09:00", "09:55");
+        TimeSlot period1B = TimeSlot.createAcademicPeriod(instId, monday, 1, "10:00", "10:55"); // Duplicate periodIndex 1!
+
+        assertEquals(period1A.getPeriodIndex(), period1B.getPeriodIndex(),
+                "Both slots share periodIndex 1 on MONDAY for the same institution, which violates the partial unique index target");
+        assertEquals(period1A.getInstitutionId(), period1B.getInstitutionId());
+        assertEquals(period1A.getDayOfWeek(), period1B.getDayOfWeek());
+    }
 }

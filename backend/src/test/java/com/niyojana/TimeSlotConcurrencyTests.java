@@ -91,5 +91,46 @@ class TimeSlotConcurrencyTests {
         assertEquals(1, collisionCount.get(), "The overlapping concurrent request must be rejected as collision");
         assertEquals(1, datastore.size(), "Datastore must contain only the non-conflicting persisted slot");
         assertTrue(resultA ^ resultB, "One must return true and the other false (XOR)");
+        assertEquals(0, guard.getActiveKeyCount(), "Active key count must return to 0 after all threads finish");
+    }
+
+    @Test
+    @DisplayName("Verify lock lifecycle under multi-threaded contention cleans up map without leaving orphan or duplicate locks")
+    void testLockLifecycleUnderContention() throws InterruptedException {
+        TimeSlotConcurrencyGuard guard = new TimeSlotConcurrencyGuard();
+        String institutionId = "inst-contention";
+        DayOfWeek day = DayOfWeek.TUESDAY;
+
+        int numThreads = 10;
+        ExecutorService executor = Executors.newFixedThreadPool(numThreads);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch = new CountDownLatch(numThreads);
+        AtomicInteger executionCounter = new AtomicInteger(0);
+
+        for (int i = 0; i < numThreads; i++) {
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    guard.executeWithLock(institutionId, day, () -> {
+                        executionCounter.incrementAndGet();
+                        try {
+                            Thread.sleep(10); // simulate brief work inside lock
+                        } catch (InterruptedException ignored) {}
+                        return null;
+                    });
+                } catch (InterruptedException ignored) {
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+
+        startLatch.countDown();
+        boolean finished = doneLatch.await(5, TimeUnit.SECONDS);
+        executor.shutdown();
+
+        assertTrue(finished, "All threads must finish execution");
+        assertEquals(numThreads, executionCounter.get(), "All 10 threads must execute their critical section");
+        assertEquals(0, guard.getActiveKeyCount(), "Lock map must be completely pruned of idle entries after all threads complete");
     }
 }

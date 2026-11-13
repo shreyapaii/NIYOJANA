@@ -10,8 +10,12 @@ import java.util.Optional;
 
 @Repository
 public interface TimetableRepository extends MongoRepository<Timetable, String> {
+    Optional<Timetable> findByInstitutionIdAndId(String institutionId, String id);
+    Optional<Timetable> findByInstitutionIdAndSchedulingJobId(String institutionId, String schedulingJobId);
     List<Timetable> findByInstitutionId(String institutionId);
     List<Timetable> findByInstitutionIdAndStatus(String institutionId, TimetableStatus status);
     List<Timetable> findByInstitutionIdAndAcademicYearAndDepartmentAndSemester(String institutionId, String academicYear, String department, int semester);
     Optional<Timetable> findBySchedulingJobId(String schedulingJobId);
+    boolean existsByInstitutionIdAndId(String institutionId, String id);
+    void deleteByInstitutionIdAndId(String institutionId, String id);
 }

@@ -6,22 +6,33 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
 /**
- * Concurrency Safety Guard for Time Slot Mutations
+ * Concurrency Safety Guard for Time Slot Mutations (Single-JVM In-Memory Layer)
  * 
- * Problem:
- * In a stateless web layer, two simultaneous requests creating overlapping slots
- * (e.g., Slot A: 09:00-10:30 and Slot B: 09:30-10:15) could both read existing slots
- * concurrently before either has written to MongoDB. Both would pass validation in-memory,
- * and since start times are distinct, the database unique start-time index would NOT reject them.
+ * Life-Cycle Race Resolution:
+ * The previous implementation checked !lock.hasQueuedThreads() and invoked lockMap.remove(key, lock),
+ * which allowed a race condition: a concurrent thread could obtain a reference to the old lock right before
+ * removal, while a subsequent thread would receive a newly instantiated lock, allowing two threads to execute
+ * the critical section concurrently.
  * 
- * Solution:
- * This guard provides fine-grained mutual exclusion striped on (institutionId + ":" + dayOfWeek).
- * Any read-validate-save critical section for a given institutional day is executed atomically,
- * ensuring sequential validation and preventing race-condition overlaps.
+ * This corrected implementation uses atomic reference counting under ConcurrentHashMap#compute.
+ * The lock node is incremented atomically upon entry and decremented atomically upon exit.
+ * It is only evicted from the map when refCount reaches zero, ensuring that no thread can ever receive
+ * a divergent lock instance for the same key.
+ * 
+ * Distributed Limitations:
+ * JVM-level locks (ReentrantLock) operate solely within the local process heap.
+ * In a multi-node cluster (horizontal scaling), separate backend instances cannot coordinate via this guard.
+ * Cross-instance concurrency protection must be handled at the database level via MongoDB partial unique indexes
+ * and/or distributed locks on MongoDB.
  */
 public class TimeSlotConcurrencyGuard {
 
-    private final ConcurrentHashMap<String, ReentrantLock> lockMap = new ConcurrentHashMap<>();
+    private static class LockNode {
+        final ReentrantLock lock = new ReentrantLock();
+        int refCount = 0;
+    }
+
+    private final ConcurrentHashMap<String, LockNode> lockMap = new ConcurrentHashMap<>();
 
     private String getLockKey(String institutionId, DayOfWeek dayOfWeek) {
         return (institutionId != null ? institutionId : "DEFAULT") + ":" + (dayOfWeek != null ? dayOfWeek.name() : "ALL");
@@ -29,20 +40,43 @@ public class TimeSlotConcurrencyGuard {
 
     /**
      * Executes the critical read-validate-write action with mutual exclusion on the (institutionId, dayOfWeek) stripe.
+     * Atomically coordinates lock lifecycle to prevent lock-removal race conditions.
      */
     public <T> T executeWithLock(String institutionId, DayOfWeek dayOfWeek, Supplier<T> criticalSection) {
         String key = getLockKey(institutionId, dayOfWeek);
-        ReentrantLock lock = lockMap.computeIfAbsent(key, k -> new ReentrantLock());
 
-        lock.lock();
+        // 1. Atomically acquire/increment reference count for this key under map compute
+        LockNode node = lockMap.compute(key, (k, existing) -> {
+            if (existing == null) {
+                existing = new LockNode();
+            }
+            existing.refCount++;
+            return existing;
+        });
+
+        node.lock.lock();
         try {
             return criticalSection.get();
         } finally {
-            lock.unlock();
-            // Prune uncontented locks to prevent memory growth
-            if (!lock.hasQueuedThreads()) {
-                lockMap.remove(key, lock);
-            }
+            node.lock.unlock();
+
+            // 2. Atomically decrement and prune only when refCount reaches zero
+            lockMap.compute(key, (k, existing) -> {
+                if (existing != null) {
+                    existing.refCount--;
+                    if (existing.refCount <= 0) {
+                        return null; // Signals ConcurrentHashMap to remove key atomically
+                    }
+                }
+                return existing;
+            });
         }
+    }
+
+    /**
+     * Returns the number of currently active or queued lock keys in memory (for observability and testing).
+     */
+    public int getActiveKeyCount() {
+        return lockMap.size();
     }
 }
