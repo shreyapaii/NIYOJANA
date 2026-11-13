@@ -1,5 +1,14 @@
 #!/bin/sh
 # ----------------------------------------------------------------------------
-# NIYOJANA Maven Wrapper Script for Unix / macOS / Linux
+# NIYOJANA Maven Wrapper Script for Unix / Linux / macOS (Portable)
 # ----------------------------------------------------------------------------
-exec mvn "$@"
+if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+    export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
+if command -v mvn >/dev/null 2>&1; then
+    exec mvn "$@"
+else
+    echo "ERROR: Maven not found in PATH." >&2
+    exit 1
+fi

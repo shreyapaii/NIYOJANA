@@ -27,6 +27,9 @@ export default function App() {
     checkBackendHealth();
   }, []);
 
+  const isDegraded = healthData?.status === 'DEGRADED';
+  const isUp = healthData?.status === 'UP';
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Top Header */}
@@ -65,20 +68,21 @@ export default function App() {
             borderRadius: '20px',
             fontSize: '0.8rem',
             fontWeight: '600',
-            background: healthStatus === 'success' ? '#ecfdf5' : healthStatus === 'loading' ? '#fffbeb' : '#fef2f2',
-            color: healthStatus === 'success' ? '#065f46' : healthStatus === 'loading' ? '#92400e' : '#991b1b',
-            border: `1px solid ${healthStatus === 'success' ? '#a7f3d0' : healthStatus === 'loading' ? '#fde68a' : '#fecaca'}`
+            background: isUp ? '#ecfdf5' : isDegraded ? '#fffbeb' : '#fef2f2',
+            color: isUp ? '#065f46' : isDegraded ? '#92400e' : '#991b1b',
+            border: `1px solid ${isUp ? '#a7f3d0' : isDegraded ? '#fde68a' : '#fecaca'}`
           }}>
             <span style={{
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              backgroundColor: healthStatus === 'success' ? '#10b981' : healthStatus === 'loading' ? '#f59e0b' : '#ef4444'
+              backgroundColor: isUp ? '#10b981' : isDegraded ? '#f59e0b' : '#ef4444'
             }}></span>
             <span>
-              {healthStatus === 'success' && 'Backend Connected (Java 21)'}
               {healthStatus === 'loading' && 'Checking Backend...'}
               {healthStatus === 'error' && 'Backend Offline / Error'}
+              {healthStatus === 'success' && isUp && `Connected (Java ${healthData.javaVersion}) — Fully Operational`}
+              {healthStatus === 'success' && isDegraded && `Connected (Java ${healthData.javaVersion}) — Web Active / DB Offline`}
             </span>
           </div>
 
@@ -116,7 +120,7 @@ export default function App() {
               <p style={{ color: '#991b1b', fontSize: '0.875rem', fontWeight: '500' }}>Error connecting to backend:</p>
               <p style={{ color: '#b91c1c', fontSize: '0.8rem', marginTop: '0.25rem', fontFamily: 'monospace' }}>{errorMessage}</p>
               <p style={{ color: '#64748b', fontSize: '0.75rem', marginTop: '0.5rem' }}>
-                Ensure the Spring Boot backend application is running on port 8080.
+                Ensure the Spring Boot backend application is running on port 8081.
               </p>
             </div>
           )}
@@ -124,22 +128,25 @@ export default function App() {
           {healthStatus === 'success' && healthData && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
               <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
-                <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase' }}>Service Status</span>
-                <p style={{ fontSize: '0.95rem', fontWeight: '600', color: '#065f46' }}>{healthData.status}</p>
+                <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase' }}>Overall Status</span>
+                <p style={{ fontSize: '0.95rem', fontWeight: '600', color: isUp ? '#065f46' : '#d97706' }}>
+                  {healthData.status} {isDegraded && '(Database Unreachable)'}
+                </p>
               </div>
               <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
                 <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase' }}>Application</span>
                 <p style={{ fontSize: '0.95rem', fontWeight: '600', color: '#1e293b' }}>{healthData.application} v{healthData.version}</p>
               </div>
               <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
-                <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase' }}>Backend Runtime</span>
+                <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase' }}>Java Runtime</span>
                 <p style={{ fontSize: '0.95rem', fontWeight: '600', color: '#1e293b' }}>Java {healthData.javaVersion} / {healthData.framework}</p>
               </div>
               <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '6px', border: '1px solid #f1f5f9' }}>
-                <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase' }}>MongoDB Connectivity</span>
-                <p style={{ fontSize: '0.95rem', fontWeight: '600', color: healthData.mongoStatus === 'CONNECTED' ? '#065f46' : '#d97706' }}>
+                <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase' }}>MongoDB Store (Engine 4)</span>
+                <p style={{ fontSize: '0.95rem', fontWeight: '600', color: healthData.mongoStatus === 'CONNECTED' ? '#065f46' : '#dc2626' }}>
                   {healthData.mongoStatus}
                 </p>
+                <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{healthData.database?.detail || 'Offline'}</span>
               </div>
             </div>
           )}
@@ -190,27 +197,43 @@ export default function App() {
           {activeTab === 'personal' && <PersonalWorkspaceView />}
         </div>
 
-        {/* Four Engines Architecture Status Bar */}
+        {/* Four Engines Architecture Live Status */}
         <section style={{ marginTop: '2rem', padding: '1rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
           <h4 style={{ fontSize: '0.85rem', fontWeight: '600', color: '#475569', marginBottom: '0.75rem', textTransform: 'uppercase' }}>
-            Four-Engine Architecture Alignment
+            Four-Engine Architecture Alignment & Live Operational Status
           </h4>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', fontSize: '0.75rem' }}>
             <div style={{ background: '#ffffff', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
               <strong>Engine 1 (DAA)</strong>
-              <p style={{ color: '#64748b' }}>Academic Scheduling & Validation Engine</p>
+              <p style={{ color: '#64748b' }}>Academic Scheduling & Validation</p>
+              <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: '500' }}>
+                {healthData?.engines?.engine1_academic_scheduling || 'STANDBY (Phase 8/10)'}
+              </span>
             </div>
             <div style={{ background: '#ffffff', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
               <strong>Engine 2 (Web Tech)</strong>
-              <p style={{ color: '#64748b' }}>Web Interaction & Workflow Engine</p>
+              <p style={{ color: '#64748b' }}>Web Interaction & Workflow</p>
+              <span style={{ fontSize: '0.7rem', color: '#059669', fontWeight: '600' }}>
+                {healthData?.engines?.engine2_web_workflow || 'OPERATIONAL (Active REST APIs)'}
+              </span>
             </div>
             <div style={{ background: '#ffffff', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
               <strong>Engine 3 (OS)</strong>
               <p style={{ color: '#64748b' }}>Execution & Resource Coordination</p>
+              <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: '500' }}>
+                {healthData?.engines?.engine3_execution_coordination || 'STANDBY (Phase 9)'}
+              </span>
             </div>
             <div style={{ background: '#ffffff', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
               <strong>Engine 4 (DBMS)</strong>
-              <p style={{ color: '#64748b' }}>Scheduling Data Management Engine</p>
+              <p style={{ color: '#64748b' }}>Scheduling Data Management</p>
+              <span style={{
+                fontSize: '0.7rem',
+                color: healthData?.engines?.engine4_data_management?.includes('OPERATIONAL') ? '#059669' : '#dc2626',
+                fontWeight: '600'
+              }}>
+                {healthData?.engines?.engine4_data_management || 'UNAVAILABLE (Awaiting MongoDB)'}
+              </span>
             </div>
           </div>
         </section>

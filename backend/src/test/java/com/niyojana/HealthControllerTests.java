@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class HealthControllerTests {
 
     @Test
-    void testGetHealthReturnsUpStatus() {
+    void testGetHealthReflectsEngineAndDbStatus() {
         HealthController controller = new HealthController();
         ResponseEntity<Map<String, Object>> response = controller.getHealth();
 
@@ -20,9 +20,21 @@ class HealthControllerTests {
 
         Map<String, Object> body = response.getBody();
         assertNotNull(body);
-        assertEquals("UP", body.get("status"));
         assertEquals("NIYOJANA", body.get("application"));
+        assertEquals("1.0.0", body.get("version"));
+        assertNotNull(body.get("javaVersion"));
         assertNotNull(body.get("framework"));
-        assertNotNull(body.get("engines"));
+
+        // Without MongoTemplate mock, it should report DISCONNECTED and DEGRADED
+        assertEquals("DISCONNECTED", body.get("mongoStatus"));
+        assertEquals("DEGRADED", body.get("status"));
+
+        @SuppressWarnings("unchecked")
+        Map<String, String> engines = (Map<String, String>) body.get("engines");
+        assertNotNull(engines);
+        assertTrue(engines.get("engine4_data_management").contains("UNAVAILABLE"),
+                "Engine 4 must report UNAVAILABLE when database is disconnected");
+        assertTrue(engines.get("engine2_web_workflow").contains("OPERATIONAL"),
+                "Engine 2 must report OPERATIONAL");
     }
 }
