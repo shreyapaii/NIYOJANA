@@ -1,0 +1,22 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: niyojana-backend
+  data:
+    mongodb:
+      # Configured via environment variable; defaults to local default port without hardcoded credentials
+      uri: ${MONGODB_URI:mongodb://localhost:27017/niyojana?serverSelectionTimeoutMS=1000}
+      auto-index-creation: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  name: NIYOJANA
+  version: 1.0.0
+  description: Constraint-Based Educational and Transport Scheduling Integration
