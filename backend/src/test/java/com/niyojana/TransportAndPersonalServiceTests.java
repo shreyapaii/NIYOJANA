@@ -19,6 +19,7 @@ import com.niyojana.engine.workflow.dto.transport.CreateBusVehicleRequest;
 import com.niyojana.engine.workflow.dto.transport.CreateTransportScheduleRequest;
 import com.niyojana.engine.workflow.service.PersonalEventService;
 import com.niyojana.engine.workflow.service.TransportService;
+import com.niyojana.security.tenant.TenantAccessDeniedException;
 import com.niyojana.security.tenant.TenantContext;
 import com.niyojana.security.tenant.TenantContextHolder;
 import org.junit.jupiter.api.AfterEach;
@@ -108,6 +109,14 @@ class TransportAndPersonalServiceTests {
                         String inst = (String) args[0];
                         String id = (String) args[1];
                         return driverDb.values().stream().anyMatch(d -> d.getInstitutionId().equals(inst) && d.getId().equals(id));
+                    } else if ("findByInstitutionIdAndId".equals(method.getName())) {
+                        String inst = (String) args[0];
+                        String id = (String) args[1];
+                        return driverDb.values().stream().filter(d -> d.getInstitutionId().equals(inst) && d.getId().equals(id)).findFirst();
+                    } else if ("findByInstitutionIdAndEmployeeCode".equals(method.getName())) {
+                        String inst = (String) args[0];
+                        String code = (String) args[1];
+                        return driverDb.values().stream().filter(d -> d.getInstitutionId().equals(inst) && d.getEmployeeCode().equals(code)).findFirst();
                     }
                     return null;
                 }
@@ -122,6 +131,20 @@ class TransportAndPersonalServiceTests {
                         if (s.getId() == null) s.setId("sch-" + UUID.randomUUID());
                         scheduleDb.put(s.getId(), s);
                         return s;
+                    } else if ("findByInstitutionId".equals(method.getName())) {
+                        String inst = (String) args[0];
+                        return scheduleDb.values().stream().filter(s -> s.getInstitutionId().equals(inst)).toList();
+                    } else if ("findByInstitutionIdAndId".equals(method.getName())) {
+                        String inst = (String) args[0];
+                        String id = (String) args[1];
+                        return scheduleDb.values().stream().filter(s -> s.getInstitutionId().equals(inst) && s.getId().equals(id)).findFirst();
+                    } else if ("findByInstitutionIdAndActiveTrue".equals(method.getName())) {
+                        String inst = (String) args[0];
+                        return scheduleDb.values().stream().filter(s -> s.getInstitutionId().equals(inst) && s.isActive()).toList();
+                    } else if ("findByInstitutionIdAndDriverId".equals(method.getName())) {
+                        String inst = (String) args[0];
+                        String driverId = (String) args[1];
+                        return scheduleDb.values().stream().filter(s -> s.getInstitutionId().equals(inst) && driverId.equals(s.getDriverId())).toList();
                     }
                     return null;
                 }
@@ -223,5 +246,113 @@ class TransportAndPersonalServiceTests {
         TenantContextHolder.setContext(TenantContext.of(TENANT_1, "other_user_99", "other99", UserRole.INSTITUTION_ADMIN));
         List<PersonalEvent> otherEvents = personalEventService.listUserEvents();
         assertEquals(0, otherEvents.size(), "Other user (even INSTITUTION_ADMIN) must see 0 events of user-1");
+    }
+
+    @Test
+    @DisplayName("Student transportation access: Can only list active published schedules; inactive schedules throw 403")
+    void testStudentScheduleAccess_OnlyActivePublished() {
+        TransportSchedule activeSch = new TransportSchedule(
+                TENANT_1, "rt-1", "vh-1", "dr-1",
+                TripType.MORNING_PICKUP, "08:00", "09:00", Set.of(DayOfWeek.MONDAY)
+        );
+        activeSch.setId("sch-active");
+        activeSch.setActive(true);
+        scheduleDb.put("sch-active", activeSch);
+
+        TransportSchedule inactiveSch = new TransportSchedule(
+                TENANT_1, "rt-1", "vh-1", "dr-1",
+                TripType.EVENING_DROPOFF, "17:00", "18:00", Set.of(DayOfWeek.MONDAY)
+        );
+        inactiveSch.setId("sch-inactive");
+        inactiveSch.setActive(false);
+        scheduleDb.put("sch-inactive", inactiveSch);
+
+        // Switch to STUDENT
+        TenantContextHolder.setContext(TenantContext.of(TENANT_1, "usr_student_99", "student99", UserRole.STUDENT));
+
+        // listSchedules returns only active
+        List<TransportSchedule> studentSchedules = transportService.listSchedules();
+        assertEquals(1, studentSchedules.size());
+        assertEquals("sch-active", studentSchedules.getFirst().getId());
+
+        // getScheduleById on active succeeds
+        TransportSchedule retrieved = transportService.getScheduleById("sch-active");
+        assertNotNull(retrieved);
+        assertEquals("sch-active", retrieved.getId());
+
+        // getScheduleById on inactive throws TenantAccessDeniedException
+        TenantAccessDeniedException ex = assertThrows(TenantAccessDeniedException.class, () ->
+                transportService.getScheduleById("sch-inactive")
+        );
+        assertTrue(ex.getMessage().contains("Student cannot view inactive transport schedule"));
+    }
+
+    @Test
+    @DisplayName("Driver transportation access: Can only view assigned schedules; unassigned schedules throw 403")
+    void testDriverScheduleAccess_OnlyAssignedSchedules() {
+        BusDriver driver1 = new BusDriver(TENANT_1, "DRV-001", "Ramesh Kumar", "DL-12345", "+919876543210");
+        driver1.setId("dr-1");
+        driverDb.put("dr-1", driver1);
+
+        BusDriver driver2 = new BusDriver(TENANT_1, "DRV-002", "Suresh Gowda", "DL-67890", "+919876543211");
+        driver2.setId("dr-2");
+        driverDb.put("dr-2", driver2);
+
+        TransportSchedule sch1 = new TransportSchedule(
+                TENANT_1, "rt-1", "vh-1", "dr-1",
+                TripType.MORNING_PICKUP, "07:30", "08:30", Set.of(DayOfWeek.MONDAY)
+        );
+        sch1.setId("sch-driver-1");
+        scheduleDb.put("sch-driver-1", sch1);
+
+        TransportSchedule sch2 = new TransportSchedule(
+                TENANT_1, "rt-1", "vh-2", "dr-2",
+                TripType.MORNING_PICKUP, "08:00", "09:00", Set.of(DayOfWeek.MONDAY)
+        );
+        sch2.setId("sch-driver-2");
+        scheduleDb.put("sch-driver-2", sch2);
+
+        // Switch to DRIVER 1
+        TenantContextHolder.setContext(TenantContext.of(TENANT_1, "dr-1", "DRV-001", UserRole.DRIVER));
+
+        // listSchedules returns only sch1
+        List<TransportSchedule> driverSchedules = transportService.listSchedules();
+        assertEquals(1, driverSchedules.size());
+        assertEquals("sch-driver-1", driverSchedules.getFirst().getId());
+
+        // getScheduleById on sch1 succeeds
+        TransportSchedule retrieved = transportService.getScheduleById("sch-driver-1");
+        assertNotNull(retrieved);
+
+        // getScheduleById on sch2 (assigned to driver 2) throws TenantAccessDeniedException
+        TenantAccessDeniedException ex = assertThrows(TenantAccessDeniedException.class, () ->
+                transportService.getScheduleById("sch-driver-2")
+        );
+        assertTrue(ex.getMessage().contains("Driver is not assigned to schedule"));
+    }
+
+    @Test
+    @DisplayName("Coordinator transportation access: Can view all schedules within the active institution")
+    void testCoordinatorScheduleAccess_AllSchedules() {
+        TransportSchedule sch1 = new TransportSchedule(
+                TENANT_1, "rt-1", "vh-1", "dr-1",
+                TripType.MORNING_PICKUP, "07:30", "08:30", Set.of(DayOfWeek.MONDAY)
+        );
+        sch1.setId("sch-1");
+        sch1.setActive(true);
+        scheduleDb.put("sch-1", sch1);
+
+        TransportSchedule sch2 = new TransportSchedule(
+                TENANT_1, "rt-1", "vh-2", "dr-2",
+                TripType.MORNING_PICKUP, "08:00", "09:00", Set.of(DayOfWeek.MONDAY)
+        );
+        sch2.setId("sch-2");
+        sch2.setActive(false);
+        scheduleDb.put("sch-2", sch2);
+
+        // TRANSPORT_COORDINATOR can view all schedules (active and inactive)
+        TenantContextHolder.setContext(TenantContext.of(TENANT_1, "usr_coord_1", "coord1", UserRole.TRANSPORT_COORDINATOR));
+        List<TransportSchedule> schedules = transportService.listSchedules();
+        assertEquals(2, schedules.size());
     }
 }

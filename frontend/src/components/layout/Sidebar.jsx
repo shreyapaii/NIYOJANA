@@ -8,6 +8,7 @@ export default function Sidebar({
   isMongoConnected,
   isOpen,
   onClose,
+  isExperimentActive = true,
 }) {
   const { user, activeRole, logout } = useAuth();
 
@@ -20,6 +21,13 @@ export default function Sidebar({
   };
 
   const workspaces = [
+    ...(isExperimentActive ? [{
+      id: 'welcome',
+      number: '00',
+      title: 'Welcome Screen',
+      subtitle: 'BASE CLUB Hero Overview',
+      roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TEACHER', 'STUDENT', 'TRANSPORT_COORDINATOR', 'DRIVER'],
+    }] : []),
     {
       id: 'education',
       number: '01',

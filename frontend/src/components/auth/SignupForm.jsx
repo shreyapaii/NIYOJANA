@@ -40,11 +40,11 @@ export default function SignupForm() {
       return;
     }
 
-    // Explicitly notify that registration is NOT yet available on the backend
+    // Explicitly notify that public self-registration is disabled by enterprise policy
     setNotice({
       type: 'warning',
       message:
-        'Registration is not yet available. Self-service account registration is pending backend Stage 4.4 approval. Currently, accounts are provisioned directly by your institution administrator. Please sign in with your assigned institutional credentials.',
+        'Public self-registration is disabled by institutional security policy. All user accounts must be provisioned directly by your institution administrator. Please sign in with your assigned institutional credentials.',
     });
   };
 
@@ -76,7 +76,7 @@ export default function SignupForm() {
       footer={footerContent}
     >
       <form onSubmit={handleSubmit} style={{ width: '100%' }}>
-        {/* Registration Unavailability Banner */}
+        {/* Registration Policy Banner */}
         <div
           style={{
             background: 'rgba(133, 77, 14, 0.35)',
@@ -90,7 +90,7 @@ export default function SignupForm() {
             wordBreak: 'break-word',
           }}
         >
-          <strong style={{ color: '#D4AF7A' }}>Registration Status:</strong> Public self-registration is currently unavailable pending backend Stage 4.4 approval. User accounts are provisioned by institution administrators.
+          <strong style={{ color: '#D4AF7A' }}>Registration Policy:</strong> Public self-registration is disabled. Institutional accounts are provisioned directly by authorized administrators. Please sign in with your assigned credentials.
         </div>
 
         {notice && (

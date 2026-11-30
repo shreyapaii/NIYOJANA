@@ -4,17 +4,20 @@ import com.niyojana.engine.datamgmt.document.BusDriver;
 import com.niyojana.engine.datamgmt.document.BusRoute;
 import com.niyojana.engine.datamgmt.document.BusVehicle;
 import com.niyojana.engine.datamgmt.document.TransportSchedule;
+import com.niyojana.engine.datamgmt.enums.UserRole;
 import com.niyojana.engine.datamgmt.repository.BusDriverRepository;
 import com.niyojana.engine.datamgmt.repository.BusRouteRepository;
 import com.niyojana.engine.datamgmt.repository.BusVehicleRepository;
 import com.niyojana.engine.datamgmt.repository.TransportScheduleRepository;
 import com.niyojana.engine.workflow.dto.transport.*;
 import com.niyojana.security.tenant.TenantAccessDeniedException;
+import com.niyojana.security.tenant.TenantContext;
 import com.niyojana.security.tenant.TenantContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 @Service
 public class TransportService {
@@ -177,12 +180,52 @@ public class TransportService {
     // ==========================================
 
     public List<TransportSchedule> listSchedules() {
-        return scheduleRepository.findByInstitutionId(requireActiveTenantId());
+        String instId = requireActiveTenantId();
+        TenantContext ctx = TenantContextHolder.getContext();
+        UserRole role = ctx != null ? ctx.role() : null;
+
+        if (role == UserRole.STUDENT) {
+            // Students are restricted to active published schedules
+            return scheduleRepository.findByInstitutionIdAndActiveTrue(instId);
+        } else if (role == UserRole.DRIVER) {
+            // Drivers are restricted to their assigned schedules
+            String userId = ctx != null ? ctx.userId() : null;
+            Optional<BusDriver> dOpt = driverRepository.findByInstitutionIdAndId(instId, userId);
+            if (dOpt.isEmpty() && ctx != null && ctx.username() != null) {
+                dOpt = driverRepository.findByInstitutionIdAndEmployeeCode(instId, ctx.username());
+            }
+            String driverDocId = dOpt.map(BusDriver::getId).orElse(userId);
+            return scheduleRepository.findByInstitutionIdAndDriverId(instId, driverDocId);
+        }
+
+        return scheduleRepository.findByInstitutionId(instId);
     }
 
     public TransportSchedule getScheduleById(String id) {
-        return scheduleRepository.findByInstitutionIdAndId(requireActiveTenantId(), id)
+        String instId = requireActiveTenantId();
+        TransportSchedule schedule = scheduleRepository.findByInstitutionIdAndId(instId, id)
                 .orElseThrow(() -> new NoSuchElementException("TransportSchedule not found: " + id));
+
+        TenantContext ctx = TenantContextHolder.getContext();
+        UserRole role = ctx != null ? ctx.role() : null;
+
+        if (role == UserRole.STUDENT) {
+            if (!schedule.isActive()) {
+                throw new TenantAccessDeniedException("Student cannot view inactive transport schedule: " + id);
+            }
+        } else if (role == UserRole.DRIVER) {
+            String userId = ctx != null ? ctx.userId() : null;
+            Optional<BusDriver> dOpt = driverRepository.findByInstitutionIdAndId(instId, userId);
+            if (dOpt.isEmpty() && ctx != null && ctx.username() != null) {
+                dOpt = driverRepository.findByInstitutionIdAndEmployeeCode(instId, ctx.username());
+            }
+            String driverDocId = dOpt.map(BusDriver::getId).orElse(userId);
+            if (!driverDocId.equals(schedule.getDriverId())) {
+                throw new TenantAccessDeniedException("Driver is not assigned to schedule: " + id);
+            }
+        }
+
+        return schedule;
     }
 
     public TransportSchedule createSchedule(CreateTransportScheduleRequest request) {

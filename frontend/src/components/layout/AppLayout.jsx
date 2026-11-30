@@ -14,6 +14,9 @@ export default function AppLayout({
   healthData,
   healthStatus,
   onRefreshHealth,
+  onReplayPreloader,
+  isExperimentActive = true,
+  onToggleExperiment,
   children,
 }) {
   const [systemModalOpen, setSystemModalOpen] = useState(false);
@@ -40,6 +43,7 @@ export default function AppLayout({
         isMongoConnected={isMongoConnected}
         isOpen={mobileSidebarOpen}
         onClose={() => setMobileSidebarOpen(false)}
+        isExperimentActive={isExperimentActive}
       />
 
       {/* Main Content Area */}
@@ -59,13 +63,16 @@ export default function AppLayout({
           onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)}
           healthData={healthData}
           healthStatus={healthStatus}
+          onReplayPreloader={onReplayPreloader}
+          isExperimentActive={isExperimentActive}
+          onToggleExperiment={onToggleExperiment}
         />
 
         <main
           style={{
             flex: 1,
-            padding: 'clamp(1rem, 3vw, 2rem)',
-            maxWidth: '1440px',
+            padding: activeWorkspace === 'welcome' ? 0 : 'clamp(1rem, 3vw, 2rem)',
+            maxWidth: activeWorkspace === 'welcome' ? '100%' : '1440px',
             width: '100%',
             margin: '0 auto',
             minWidth: 0,

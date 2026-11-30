@@ -14,7 +14,11 @@ import {
 export default function TransportationWorkspaceView() {
   const { accessToken, targetInstitutionId, activeRole } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('routes'); // 'routes' | 'vehicles' | 'drivers' | 'schedules'
+  const isStudent = activeRole === 'STUDENT';
+  const isDriver = activeRole === 'DRIVER';
+  const canManageFleet = ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR'].includes(activeRole);
+
+  const [activeTab, setActiveTab] = useState(isStudent || isDriver ? 'schedules' : 'routes');
   const [routes, setRoutes] = useState([]);
   const [vehicles, setVehicles] = useState([]);
   const [drivers, setDrivers] = useState([]);
@@ -41,22 +45,51 @@ export default function TransportationWorkspaceView() {
   const [newLicense, setNewLicense] = useState('');
   const [newContact, setNewContact] = useState('');
 
-  const canManageFleet = ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR'].includes(activeRole);
+  const availableTabs = isStudent
+    ? [{ key: 'schedules', label: `Transit Schedules (${schedules.length})` }]
+    : isDriver
+    ? [
+        { key: 'schedules', label: `Assigned Schedules (${schedules.length})` },
+        { key: 'routes', label: `Routes (${routes.length})` },
+      ]
+    : [
+        { key: 'routes', label: `Routes (${routes.length})` },
+        { key: 'vehicles', label: `Fleet (${vehicles.length})` },
+        { key: 'drivers', label: `Drivers (${drivers.length})` },
+        { key: 'schedules', label: `Transit Schedules (${schedules.length})` },
+      ];
 
   const loadData = async () => {
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const [rList, vList, dList, sList] = await Promise.all([
-        apiGetRoutes(accessToken, targetInstitutionId).catch(() => []),
-        apiGetVehicles(accessToken, targetInstitutionId).catch(() => []),
-        apiGetDrivers(accessToken, targetInstitutionId).catch(() => []),
-        apiGetSchedules(accessToken, targetInstitutionId).catch(() => []),
-      ]);
-      setRoutes(Array.isArray(rList) ? rList : []);
-      setVehicles(Array.isArray(vList) ? vList : []);
-      setDrivers(Array.isArray(dList) ? dList : []);
-      setSchedules(Array.isArray(sList) ? sList : []);
+      if (isStudent) {
+        const sList = await apiGetSchedules(accessToken, targetInstitutionId).catch(() => []);
+        setSchedules(Array.isArray(sList) ? sList : []);
+        setRoutes([]);
+        setVehicles([]);
+        setDrivers([]);
+      } else if (isDriver) {
+        const [rList, sList] = await Promise.all([
+          apiGetRoutes(accessToken, targetInstitutionId).catch(() => []),
+          apiGetSchedules(accessToken, targetInstitutionId).catch(() => []),
+        ]);
+        setRoutes(Array.isArray(rList) ? rList : []);
+        setSchedules(Array.isArray(sList) ? sList : []);
+        setVehicles([]);
+        setDrivers([]);
+      } else {
+        const [rList, vList, dList, sList] = await Promise.all([
+          apiGetRoutes(accessToken, targetInstitutionId).catch(() => []),
+          apiGetVehicles(accessToken, targetInstitutionId).catch(() => []),
+          apiGetDrivers(accessToken, targetInstitutionId).catch(() => []),
+          apiGetSchedules(accessToken, targetInstitutionId).catch(() => []),
+        ]);
+        setRoutes(Array.isArray(rList) ? rList : []);
+        setVehicles(Array.isArray(vList) ? vList : []);
+        setDrivers(Array.isArray(dList) ? dList : []);
+        setSchedules(Array.isArray(sList) ? sList : []);
+      }
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load transportation resources');
     } finally {
@@ -65,8 +98,14 @@ export default function TransportationWorkspaceView() {
   };
 
   useEffect(() => {
+    if (isStudent || isDriver) {
+      setActiveTab('schedules');
+    }
+  }, [activeRole]);
+
+  useEffect(() => {
     loadData();
-  }, [accessToken, targetInstitutionId]);
+  }, [accessToken, targetInstitutionId, activeRole]);
 
   const handleCreateRoute = async (e) => {
     e.preventDefault();
@@ -179,12 +218,7 @@ export default function TransportationWorkspaceView() {
 
       {/* Tabs */}
       <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', marginBottom: '1.5rem', gap: '0.5rem' }}>
-        {[
-          { key: 'routes', label: `Routes (${routes.length})` },
-          { key: 'vehicles', label: `Fleet (${vehicles.length})` },
-          { key: 'drivers', label: `Drivers (${drivers.length})` },
-          { key: 'schedules', label: `Transit Schedules (${schedules.length})` },
-        ].map((t) => (
+        {availableTabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setActiveTab(t.key)}

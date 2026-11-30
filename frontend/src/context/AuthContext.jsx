@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { apiLogin, apiLogout, apiRefreshToken } from '../api/client';
+import { apiLogin, apiLogout, apiRefreshToken, apiGetMe } from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -63,9 +63,28 @@ export function AuthProvider({ children }) {
     async function initSession() {
       try {
         const data = await apiRefreshToken();
-        if (data?.accessToken && data?.user) {
+        if (data?.accessToken) {
           setAccessToken(data.accessToken);
-          setUser(data.user);
+          try {
+            const profile = await apiGetMe(data.accessToken);
+            if (profile) {
+              const userObj = {
+                id: profile.userId,
+                username: profile.username,
+                email: profile.email,
+                role: profile.role,
+                institutionId: profile.institutionId,
+              };
+              setUser(userObj);
+              if (profile.role === 'SUPER_ADMIN') {
+                setTargetInstitutionId(null);
+              } else {
+                setTargetInstitutionId(profile.institutionId);
+              }
+            }
+          } catch (profileErr) {
+            console.warn('Could not fetch user profile after refresh', profileErr);
+          }
         }
       } catch (e) {
         // Silent refresh failure is normal for first-time visitors / unauthenticated sessions
@@ -79,15 +98,24 @@ export function AuthProvider({ children }) {
   // Real backend authentication only
   const login = async (usernameOrEmail, password) => {
     const data = await apiLogin({ usernameOrEmail, password });
-    if (data?.accessToken && data?.user) {
+    if (data?.accessToken) {
+      const userObj = data.user || {
+        id: data.userId,
+        username: data.username,
+        email: data.email,
+        fullName: data.fullName,
+        role: data.role,
+        institutionId: data.institutionId,
+        mustChangePassword: data.mustChangePassword,
+      };
       setAccessToken(data.accessToken);
-      setUser(data.user);
-      if (data.user.role === 'SUPER_ADMIN') {
+      setUser(userObj);
+      if (userObj.role === 'SUPER_ADMIN') {
         setTargetInstitutionId(null); // Defaults to GLOBAL mode
       } else {
-        setTargetInstitutionId(data.user.institutionId);
+        setTargetInstitutionId(userObj.institutionId);
       }
-      return data.user;
+      return userObj;
     }
     throw new Error('Invalid response structure received from authentication server');
   };

@@ -363,9 +363,9 @@ class RbacAuthorizationTests {
     // =========================================================================
 
     @Test
-    @DisplayName("9. Transport route & vehicle mutations: SUPER_ADMIN, INST_ADMIN, TRANSPORT_COORDINATOR allowed; DRIVER & TEACHER rejected")
+    @DisplayName("9. Transport resource & schedule mutations: SUPER_ADMIN, INST_ADMIN, TRANSPORT_COORDINATOR allowed; DRIVER, STUDENT, TEACHER rejected")
     void testTransportMutations_Permissions() throws Exception {
-        // TRANSPORT_COORDINATOR can create routes and vehicles
+        // TRANSPORT_COORDINATOR can create routes, vehicles, schedules
         mockMvc.perform(post("/api/v1/transport/routes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(transportCoordinator)))
                 .andExpect(status().isOk())
@@ -376,26 +376,47 @@ class RbacAuthorizationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message", is("Vehicle created")));
 
-        // INSTITUTION_ADMIN can also create transport resources
+        mockMvc.perform(post("/api/v1/transport/schedules")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(transportCoordinator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message", is("Schedule created")));
+
+        // INSTITUTION_ADMIN can also mutate transport resources & schedules
         mockMvc.perform(post("/api/v1/transport/routes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(institutionAdmin)))
                 .andExpect(status().isOk());
 
-        // DRIVER cannot mutate transport routes/vehicles (403 Forbidden)
+        mockMvc.perform(post("/api/v1/transport/schedules")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(institutionAdmin)))
+                .andExpect(status().isOk());
+
+        // DRIVER cannot mutate transport routes/vehicles/schedules (403 Forbidden)
         mockMvc.perform(post("/api/v1/transport/routes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(driver)))
                 .andExpect(status().isForbidden());
 
-        // TEACHER & STUDENT cannot mutate transport resources (403 Forbidden)
+        mockMvc.perform(post("/api/v1/transport/schedules")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(driver)))
+                .andExpect(status().isForbidden());
+
+        // STUDENT & TEACHER cannot mutate transport resources or schedules (403 Forbidden)
+        mockMvc.perform(post("/api/v1/transport/routes")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(student)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/transport/schedules")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(student)))
+                .andExpect(status().isForbidden());
+
         mockMvc.perform(post("/api/v1/transport/routes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(teacher)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    @DisplayName("10. GET /api/v1/transport/**: SUPER_ADMIN, INST_ADMIN, TRANSPORT_COORDINATOR, DRIVER allowed; Education roles forbidden")
+    @DisplayName("10. GET /api/v1/transport/routes: SUPER_ADMIN, INST_ADMIN, TRANSPORT_COORDINATOR, DRIVER allowed; STUDENT & TEACHER forbidden")
     void testTransportRead_Permissions() throws Exception {
-        // All 4 transport-authorized roles can read
+        // Transport-authorized roles can read routes
         mockMvc.perform(get("/api/v1/transport/routes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(institutionAdmin)))
                 .andExpect(status().isOk());
@@ -408,7 +429,7 @@ class RbacAuthorizationTests {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(driver)))
                 .andExpect(status().isOk());
 
-        // Education roles forbidden from transport workspace
+        // Education roles forbidden from transport routes
         mockMvc.perform(get("/api/v1/transport/routes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(teacher)))
                 .andExpect(status().isForbidden());
@@ -416,6 +437,52 @@ class RbacAuthorizationTests {
         mockMvc.perform(get("/api/v1/transport/routes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(student)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("10b. Student & Driver transport authorization boundaries: Student reads schedules only; Driver reads schedules & routes but not fleet")
+    void testStudentAndDriverTransportAccess_Boundaries() throws Exception {
+        // 1. STUDENT permissions:
+        // Student CAN read schedules
+        mockMvc.perform(get("/api/v1/transport/schedules")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(student)))
+                .andExpect(status().isOk());
+
+        // Student CANNOT read routes (403)
+        mockMvc.perform(get("/api/v1/transport/routes")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(student)))
+                .andExpect(status().isForbidden());
+
+        // Student CANNOT read fleet vehicles (403)
+        mockMvc.perform(get("/api/v1/transport/vehicles")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(student)))
+                .andExpect(status().isForbidden());
+
+        // 2. DRIVER permissions:
+        // Driver CAN read schedules
+        mockMvc.perform(get("/api/v1/transport/schedules")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(driver)))
+                .andExpect(status().isOk());
+
+        // Driver CAN read routes
+        mockMvc.perform(get("/api/v1/transport/routes")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(driver)))
+                .andExpect(status().isOk());
+
+        // Driver CANNOT read fleet vehicles (403)
+        mockMvc.perform(get("/api/v1/transport/vehicles")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(driver)))
+                .andExpect(status().isForbidden());
+
+        // 3. TRANSPORT_COORDINATOR permissions:
+        // Coordinator can read schedules, routes, and vehicles
+        mockMvc.perform(get("/api/v1/transport/schedules")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(transportCoordinator)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/transport/vehicles")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(transportCoordinator)))
+                .andExpect(status().isOk());
     }
 
     // =========================================================================
@@ -705,9 +772,24 @@ class RbacAuthorizationTests {
             return ApiResponse.success("Route created");
         }
 
+        @GetMapping("/api/v1/transport/vehicles")
+        public ApiResponse getTransportVehicles() {
+            return ApiResponse.success("Transport vehicles");
+        }
+
         @PostMapping("/api/v1/transport/vehicles")
         public ApiResponse createVehicle() {
             return ApiResponse.success("Vehicle created");
+        }
+
+        @GetMapping("/api/v1/transport/schedules")
+        public ApiResponse getTransportSchedules() {
+            return ApiResponse.success("Transport schedules");
+        }
+
+        @PostMapping("/api/v1/transport/schedules")
+        public ApiResponse createSchedule() {
+            return ApiResponse.success("Schedule created");
         }
 
         // 5. Personal Events

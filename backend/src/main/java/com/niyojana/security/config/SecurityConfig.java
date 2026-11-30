@@ -154,8 +154,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/transport/schedules/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_ADMIN", "TRANSPORT_COORDINATOR")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/transport/schedules/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_ADMIN", "TRANSPORT_COORDINATOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/transport/schedules/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_ADMIN", "TRANSPORT_COORDINATOR")
-                        // Fleet & route inspection: SUPER_ADMIN, INSTITUTION_ADMIN, TRANSPORT_COORDINATOR, DRIVER
-                        .requestMatchers(HttpMethod.GET, "/api/v1/transport/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_ADMIN", "TRANSPORT_COORDINATOR", "DRIVER")
+                        // Fleet & route inspection:
+                        // Transport schedules: SUPER_ADMIN, INSTITUTION_ADMIN, TRANSPORT_COORDINATOR, DRIVER, STUDENT
+                        .requestMatchers(HttpMethod.GET, "/api/v1/transport/schedules/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_ADMIN", "TRANSPORT_COORDINATOR", "DRIVER", "STUDENT")
+                        // Routes inspection: SUPER_ADMIN, INSTITUTION_ADMIN, TRANSPORT_COORDINATOR, DRIVER
+                        .requestMatchers(HttpMethod.GET, "/api/v1/transport/routes/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_ADMIN", "TRANSPORT_COORDINATOR", "DRIVER")
+                        // Vehicles inspection: SUPER_ADMIN, INSTITUTION_ADMIN, TRANSPORT_COORDINATOR
+                        .requestMatchers(HttpMethod.GET, "/api/v1/transport/vehicles/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_ADMIN", "TRANSPORT_COORDINATOR")
+                        // Drivers inspection: SUPER_ADMIN, INSTITUTION_ADMIN, TRANSPORT_COORDINATOR, DRIVER
+                        .requestMatchers(HttpMethod.GET, "/api/v1/transport/drivers/**").hasAnyRole("SUPER_ADMIN", "INSTITUTION_ADMIN", "TRANSPORT_COORDINATOR", "DRIVER")
 
                         // 7. Personal Workspace (Strictly isolated by userId ownership across all 6 authenticated roles)
                         .requestMatchers("/api/v1/personal/events/**").authenticated()

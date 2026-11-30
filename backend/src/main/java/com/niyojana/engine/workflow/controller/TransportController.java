@@ -65,13 +65,13 @@ public class TransportController {
     // ==========================================
 
     @GetMapping("/vehicles")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR', 'DRIVER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR')")
     public ResponseEntity<List<BusVehicle>> listVehicles() {
         return ResponseEntity.ok(transportService.listVehicles());
     }
 
     @GetMapping("/vehicles/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR', 'DRIVER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR')")
     public ResponseEntity<BusVehicle> getVehicleById(@PathVariable String id) {
         return ResponseEntity.ok(transportService.getVehicleById(id));
     }
@@ -135,13 +135,13 @@ public class TransportController {
     // ==========================================
 
     @GetMapping("/schedules")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR', 'DRIVER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR', 'DRIVER', 'STUDENT')")
     public ResponseEntity<List<TransportSchedule>> listSchedules() {
         return ResponseEntity.ok(transportService.listSchedules());
     }
 
     @GetMapping("/schedules/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR', 'DRIVER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR', 'DRIVER', 'STUDENT')")
     public ResponseEntity<TransportSchedule> getScheduleById(@PathVariable String id) {
         return ResponseEntity.ok(transportService.getScheduleById(id));
     }

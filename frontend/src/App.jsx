@@ -15,15 +15,36 @@ import EducationWorkspaceView from './workspaces/education/EducationWorkspaceVie
 import TransportationWorkspaceView from './workspaces/transportation/TransportationWorkspaceView';
 import PersonalWorkspaceView from './workspaces/personal/PersonalWorkspaceView';
 
+// 21st.dev Design System Experiment Components
+import HeroComponent from './components/ui/hero';
+import PrismCometPreloader from './components/ui/prism-comet-preloader';
+
 /**
  * Main Application Orchestrator
  * Switches seamlessly between:
  * 1. Cinematic Animated WebGL2 ATC Shader Auth Experience (Login, Signup, Forgot, Reset)
- * 2. Editorial, Sophisticated Multi-Workspace Platform (Education, Transportation, Personal)
+ * 2. 21st.dev Prism Comet WebGL Preloader Gate on Login
+ * 3. 21st.dev BASE CLUB Hero Authenticated Welcome Screen
+ * 4. Editorial, Sophisticated Multi-Workspace Platform (Education, Transportation, Personal)
  */
 function AppContent() {
-  const { isAuthenticated, authView, isInitializing } = useAuth();
-  const [activeWorkspace, setActiveWorkspace] = useState('education'); // 'education' | 'transportation' | 'personal'
+  const { isAuthenticated, authView, isInitializing, user, activeRole } = useAuth();
+
+  // 21st.dev Design System Experiment State (Reversible via UI toggle / localStorage)
+  const [isExperimentActive, setIsExperimentActive] = useState(() => {
+    return localStorage.getItem('niyojana_21st_experiment') !== 'false';
+  });
+  const [showPreloader, setShowPreloader] = useState(false);
+  const [hasShownInitialPreloader, setHasShownInitialPreloader] = useState(false);
+
+  const [activeWorkspace, setActiveWorkspace] = useState(() => {
+    const hash = window.location.hash.replace('#', '');
+    if (['welcome', 'education', 'transportation', 'personal'].includes(hash)) {
+      return hash;
+    }
+    return localStorage.getItem('niyojana_21st_experiment') !== 'false' ? 'welcome' : 'education';
+  });
+
   const [healthData, setHealthData] = useState(null);
   const [healthStatus, setHealthStatus] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
 
@@ -42,11 +63,19 @@ function AppContent() {
     checkBackendHealth();
   }, []);
 
+  // Trigger cinematic preloader gate upon login if experiment is active
+  useEffect(() => {
+    if (isAuthenticated && isExperimentActive && !hasShownInitialPreloader) {
+      setShowPreloader(true);
+      setHasShownInitialPreloader(true);
+    }
+  }, [isAuthenticated, isExperimentActive, hasShownInitialPreloader]);
+
   // Sync workspace from URL hash if provided
   useEffect(() => {
     const handleHash = () => {
       const hash = window.location.hash.replace('#', '');
-      if (['education', 'transportation', 'personal'].includes(hash)) {
+      if (['welcome', 'education', 'transportation', 'personal'].includes(hash)) {
         setActiveWorkspace(hash);
       }
     };
@@ -58,6 +87,27 @@ function AppContent() {
   const handleSelectWorkspace = (wsId) => {
     setActiveWorkspace(wsId);
     window.location.hash = wsId;
+  };
+
+  const handleToggleExperiment = () => {
+    const next = !isExperimentActive;
+    setIsExperimentActive(next);
+    localStorage.setItem('niyojana_21st_experiment', String(next));
+    if (!next) {
+      if (activeWorkspace === 'welcome') {
+        setActiveWorkspace('education');
+        window.location.hash = 'education';
+      }
+      setShowPreloader(false);
+    } else {
+      setActiveWorkspace('welcome');
+      window.location.hash = 'welcome';
+      setShowPreloader(true);
+    }
+  };
+
+  const handleReplayPreloader = () => {
+    setShowPreloader(true);
   };
 
   // Brief initial session recovery state
@@ -96,7 +146,19 @@ function AppContent() {
     );
   }
 
-  // Visual Treatment 1: Editorial & Sophisticated Main Application Experience
+  // 21st.dev Prism Comet Preloader Gate Transition (Active during post-login transition or on replay)
+  if (showPreloader && isExperimentActive) {
+    return (
+      <PrismCometPreloader
+        word="NIYOJANA"
+        caption="Four Autonomous Engines · One Integrated Platform"
+        durationMs={4500}
+        onComplete={() => setShowPreloader(false)}
+      />
+    );
+  }
+
+  // Visual Treatment 1: Main Application Experience (with BASE CLUB Hero Welcome Screen & Workspaces)
   return (
     <AppLayout
       activeWorkspace={activeWorkspace}
@@ -104,7 +166,18 @@ function AppContent() {
       healthData={healthData}
       healthStatus={healthStatus}
       onRefreshHealth={checkBackendHealth}
+      onReplayPreloader={handleReplayPreloader}
+      isExperimentActive={isExperimentActive}
+      onToggleExperiment={handleToggleExperiment}
     >
+      {activeWorkspace === 'welcome' && isExperimentActive && (
+        <HeroComponent
+          onSelectWorkspace={handleSelectWorkspace}
+          onReplayPreloader={handleReplayPreloader}
+          currentUser={user}
+          currentRole={activeRole}
+        />
+      )}
       {activeWorkspace === 'education' && <EducationWorkspaceView />}
       {activeWorkspace === 'transportation' && <TransportationWorkspaceView />}
       {activeWorkspace === 'personal' && <PersonalWorkspaceView />}

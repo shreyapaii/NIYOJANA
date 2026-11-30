@@ -8,6 +8,9 @@ export default function Topbar({
   onToggleMobileSidebar,
   healthData,
   healthStatus,
+  onReplayPreloader,
+  isExperimentActive = true,
+  onToggleExperiment,
 }) {
   const { activeRole, accessToken, targetInstitutionId, setTargetInstitutionId } = useAuth();
   const [institutions, setInstitutions] = useState([]);
@@ -19,12 +22,13 @@ export default function Topbar({
   };
 
   const workspaceLabels = {
+    welcome: { name: 'Welcome Screen', section: 'Interactive Platform Overview' },
     education: { name: 'Education Workspace', section: 'Academic Timetable & Constraints' },
     transportation: { name: 'Transportation Workspace', section: 'Transit Fleet & Route Allocation' },
     personal: { name: 'Personal Workspace', section: 'Private Schedules & Conflict Resolution' },
   };
 
-  const ws = workspaceLabels[activeWorkspace] || workspaceLabels.education;
+  const ws = workspaceLabels[activeWorkspace] || (isExperimentActive && activeWorkspace === 'welcome' ? workspaceLabels.welcome : workspaceLabels.education);
   const isUp = healthData?.status === 'UP';
 
   // Load institutions for Super Admin tenant switcher
@@ -153,6 +157,51 @@ export default function Topbar({
         >
           AY 2026–2027 • Sem V
         </div>
+
+        {/* 21st.dev Cinematic Preloader Trigger */}
+        {onReplayPreloader && (
+          <button
+            onClick={onReplayPreloader}
+            style={{
+              padding: '0.3rem 0.65rem',
+              borderRadius: '4px',
+              border: '1px solid var(--color-brass)',
+              background: 'var(--color-brass-subtle)',
+              color: 'var(--color-brass)',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              whiteSpace: 'nowrap',
+            }}
+            title="Replay the 21st.dev Prism Comet WebGL Preloader transition"
+          >
+            <span>✦</span> Preloader
+          </button>
+        )}
+
+        {/* 21st.dev Experience Toggle (Guarantees Reversibility) */}
+        {onToggleExperiment && (
+          <button
+            onClick={onToggleExperiment}
+            style={{
+              padding: '0.3rem 0.65rem',
+              borderRadius: '4px',
+              border: '1px solid var(--color-border)',
+              background: isExperimentActive ? 'var(--color-burgundy-subtle)' : 'var(--color-canvas-subtle)',
+              color: isExperimentActive ? 'var(--color-burgundy)' : 'var(--color-text-muted)',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+            title="Toggle between the 21st.dev Hero/Preloader experience and Classic View"
+          >
+            {isExperimentActive ? '🎨 21st.dev UI ON' : 'Classic View'}
+          </button>
+        )}
 
         {/* Live Backend Connection Pill */}
         <button
