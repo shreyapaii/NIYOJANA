@@ -13,6 +13,10 @@ backend/target/
 
 # Environment & Secrets (Never commit secrets)
 .env
+.env.*
+*.env
+backend/.env
+backend/.env.*
 .env.local
 .env.*.local
 application-secrets.yml

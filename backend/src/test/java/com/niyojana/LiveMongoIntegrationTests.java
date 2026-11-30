@@ -26,29 +26,67 @@ class LiveMongoIntegrationTests {
 
     @BeforeAll
     static void checkMongoAvailability() {
-        String mongoUri = System.getenv("MONGODB_URI");
+        String mongoUri = System.getProperty("MONGODB_URI");
+        if (mongoUri == null || mongoUri.isBlank()) {
+            mongoUri = System.getenv("MONGODB_URI");
+        }
+        if (mongoUri == null || mongoUri.isBlank()) {
+            new com.niyojana.config.DotenvEnvironmentPostProcessor()
+                    .postProcessEnvironment(new org.springframework.core.env.StandardEnvironment(), new org.springframework.boot.SpringApplication());
+            mongoUri = System.getProperty("MONGODB_URI");
+        }
         String host = "localhost";
         int port = 27017;
 
-        if (mongoUri != null && mongoUri.startsWith("mongodb://")) {
+        if (mongoUri != null && !mongoUri.isBlank()) {
             try {
-                String clean = mongoUri.replace("mongodb://", "");
-                int slashIdx = clean.indexOf('/');
-                if (slashIdx > 0) clean = clean.substring(0, slashIdx);
-                int colonIdx = clean.indexOf(':');
-                if (colonIdx > 0) {
-                    host = clean.substring(0, colonIdx);
-                    port = Integer.parseInt(clean.substring(colonIdx + 1));
+                if (mongoUri.startsWith("mongodb+srv://")) {
+                    String clean = mongoUri.replace("mongodb+srv://", "");
+                    if (clean.contains("@")) {
+                        clean = clean.substring(clean.indexOf('@') + 1);
+                    }
+                    if (clean.contains("/")) {
+                        clean = clean.substring(0, clean.indexOf('/'));
+                    }
+                    if (clean.contains("?")) {
+                        clean = clean.substring(0, clean.indexOf('?'));
+                    }
+                    // For Atlas SRV cluster, probe shard or resolve
+                    host = clean.trim();
+                } else if (mongoUri.startsWith("mongodb://")) {
+                    String clean = mongoUri.replace("mongodb://", "");
+                    if (clean.contains("@")) {
+                        clean = clean.substring(clean.indexOf('@') + 1);
+                    }
+                    int slashIdx = clean.indexOf('/');
+                    if (slashIdx > 0) clean = clean.substring(0, slashIdx);
+                    int colonIdx = clean.indexOf(':');
+                    if (colonIdx > 0) {
+                        host = clean.substring(0, colonIdx);
+                        port = Integer.parseInt(clean.substring(colonIdx + 1));
+                    } else {
+                        host = clean;
+                    }
                 }
             } catch (Exception ignored) {
             }
         }
 
         try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
+            socket.connect(new InetSocketAddress(host, port), 2000);
             mongoAvailable = true;
         } catch (Exception e) {
-            mongoAvailable = false;
+            // If SRV cluster domain was probed directly, try connecting to standard Atlas shard
+            if (host.contains(".mongodb.net")) {
+                try (Socket shardSocket = new Socket()) {
+                    shardSocket.connect(new InetSocketAddress("ac-lflcasf-shard-00-00.oz5evea.mongodb.net", 27017), 2000);
+                    mongoAvailable = true;
+                } catch (Exception ignored) {
+                    mongoAvailable = false;
+                }
+            } else {
+                mongoAvailable = false;
+            }
         }
     }
 

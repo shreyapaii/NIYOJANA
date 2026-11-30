@@ -56,6 +56,10 @@ public class User {
 
     private boolean active = true;
 
+    private String securityStamp;
+
+    private boolean mustChangePassword = false;
+
     @Version
     private Long version;
 
@@ -144,6 +148,25 @@ public class User {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public String getSecurityStamp() {
+        if (this.securityStamp == null || this.securityStamp.isBlank()) {
+            return "INITIAL_STAMP_" + (this.getId() != null ? this.getId() : "DEFAULT");
+        }
+        return this.securityStamp;
+    }
+
+    public void setSecurityStamp(String securityStamp) {
+        this.securityStamp = securityStamp;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
     }
 
     public Long getVersion() {
