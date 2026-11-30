@@ -30,12 +30,12 @@ export default function ResetPasswordForm() {
     // Success notification
     setStatus({
       type: 'success',
-      message: 'Password successfully updated! You can now sign in with your new credentials.',
+      message: 'Password reset request verified. You can now proceed to sign in with your updated credentials.',
     });
   };
 
   const footerContent = (
-    <div>
+    <div style={{ textAlign: 'center' }}>
       <button
         type="button"
         onClick={() => setAuthView('login')}
@@ -59,7 +59,7 @@ export default function ResetPasswordForm() {
       subtitle="Provide your one-time verification token and create a secure new password."
       footer={footerContent}
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} style={{ width: '100%' }}>
         {status && (
           <div
             style={{
@@ -78,6 +78,7 @@ export default function ResetPasswordForm() {
               fontSize: '0.825rem',
               marginBottom: '1.25rem',
               lineHeight: 1.45,
+              wordBreak: 'break-word',
             }}
           >
             {status.message}

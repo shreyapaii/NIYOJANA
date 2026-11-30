@@ -3,6 +3,8 @@ import { useAuth } from '../../context/AuthContext';
 
 export default function PersonalWorkspaceView() {
   const { user } = useAuth();
+
+  // Demonstration private commitments held in local component state for UI/UX testing
   const [events, setEvents] = useState([
     {
       id: 'pe-01',
@@ -13,7 +15,7 @@ export default function PersonalWorkspaceView() {
       description: 'Annual dental checkup near Indiranagar',
       reminderMinutes: 30,
       clashWithAcademic: true,
-      clashDetails: 'Overlaps with CS509 Web Tech Laboratory (14:00 – 16:00)',
+      clashDetails: 'Simulated overlap with CS509 Web Tech Laboratory (14:00 – 16:00)',
     },
     {
       id: 'pe-02',
@@ -73,13 +75,37 @@ export default function PersonalWorkspaceView() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      {/* Demonstration Data Advisory Notice */}
+      <div
+        style={{
+          background: 'var(--color-warning-bg)',
+          border: '1px solid var(--color-warning-border)',
+          borderRadius: '6px',
+          padding: '0.85rem 1.25rem',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '0.75rem',
+          fontSize: '0.8rem',
+          lineHeight: 1.45,
+          color: 'var(--color-warning)',
+          wordBreak: 'break-word',
+        }}
+      >
+        <span className="badge badge-warning" style={{ flexShrink: 0, marginTop: '0.1rem' }}>
+          LOCAL SESSION STATE
+        </span>
+        <div>
+          <strong>Demonstration Calendar:</strong> The personal commitments and timetable clash alerts below are stored in local component state for interface evaluation. Live database operations against the MongoDB <code>personal_events</code> collection will be integrated in Phase 12 (Personal Workspace Engine).
+        </div>
+      </div>
+
       {/* Workspace Header */}
-      <div className="editorial-card">
+      <div className="editorial-card" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Independently Owned User Schedule</div>
-            <h2 style={{ fontSize: '1.75rem', color: 'var(--color-text-primary)' }}>
+            <h2 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.75rem)', color: 'var(--color-text-primary)' }}>
               Personal Workspace &amp; Private Calendar
             </h2>
             <p className="editorial-caption" style={{ marginTop: '0.35rem' }}>
@@ -88,7 +114,7 @@ export default function PersonalWorkspaceView() {
           </div>
 
           <div>
-            <button onClick={() => setShowAddModal(true)} className="btn-editorial-primary">
+            <button onClick={() => setShowAddModal(true)} className="btn-editorial-primary" style={{ whiteSpace: 'nowrap' }}>
               + New Private Event
             </button>
           </div>
@@ -105,29 +131,31 @@ export default function PersonalWorkspaceView() {
             display: 'flex',
             alignItems: 'flex-start',
             gap: '1rem',
+            flexWrap: 'wrap',
           }}
         >
           <div
             style={{
-              padding: '0.4rem 0.6rem',
+              padding: '0.35rem 0.6rem',
               borderRadius: '4px',
               background: 'var(--color-burgundy-subtle)',
               color: 'var(--color-burgundy)',
               fontWeight: '700',
-              fontSize: '0.85rem',
+              fontSize: '0.78rem',
+              whiteSpace: 'nowrap',
             }}
           >
             PRIVACY INVARIANT
           </div>
-          <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-            <strong>Strict Single-User Ownership:</strong> As verified in our Phase 3 DBMS design and Phase 4 review, the <code>personal_events</code> collection is partitioned strictly by <code>userId</code> and contains zero institutional keys (<code>no institutionId</code>). Institutional administrators, department coordinators, and super administrators possess zero read access to these records.
+          <div style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)', lineHeight: 1.5, flex: 1, minWidth: '240px' }}>
+            <strong>Strict Single-User Ownership:</strong> As verified in our Phase 3 DBMS design and Phase 4 review, the <code>personal_events</code> collection is partitioned strictly by <code>userId</code> and contains zero institutional keys (<code>no institutionId</code>). Institutional administrators, coordinators, and super administrators possess zero read access to these records.
           </div>
         </div>
       </div>
 
       {/* Events Grid & Conflict Detection */}
-      <div className="editorial-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="editorial-card" style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h3 style={{ fontSize: '1.15rem', color: 'var(--color-text-primary)' }}>
               Upcoming Private Commitments ({events.length})
@@ -136,11 +164,11 @@ export default function PersonalWorkspaceView() {
               Client-side conflict detection evaluated against institutional class timetable.
             </span>
           </div>
-          <span className="badge badge-success">Confidential Storage Active</span>
+          <span className="badge badge-warning">SAMPLE DEMO STATE</span>
         </div>
 
         <div style={{ padding: '1.5rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.25rem' }}>
             {events.map((evt) => (
               <div
                 key={evt.id}
@@ -154,6 +182,8 @@ export default function PersonalWorkspaceView() {
                   justifyContent: 'space-between',
                   boxShadow: 'var(--shadow-subtle)',
                   position: 'relative',
+                  minWidth: 0,
+                  boxSizing: 'border-box',
                 }}
               >
                 {/* Clash alert strip if overlapping */}
@@ -174,26 +204,26 @@ export default function PersonalWorkspaceView() {
                       borderTopRightRadius: '5px',
                     }}
                   >
-                    <span>⚠ ACADEMIC CLASH DETECTED</span>
+                    <span>⚠ SIMULATED ACADEMIC CLASH</span>
                   </div>
                 )}
 
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                    <h4 style={{ fontSize: '1rem', color: 'var(--color-text-primary)', fontWeight: '600' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <h4 style={{ fontSize: '0.95rem', color: 'var(--color-text-primary)', fontWeight: '600', wordBreak: 'break-word', flex: 1 }}>
                       {evt.title}
                     </h4>
-                    <span className="badge badge-neutral" style={{ fontFamily: 'var(--font-mono)' }}>
+                    <span className="badge badge-neutral" style={{ fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
                       {evt.startTime} – {evt.endTime}
                     </span>
                   </div>
 
-                  <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginBottom: '0.75rem' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '0.75rem' }}>
                     Date: <strong>{evt.eventDate}</strong> &bull; Reminder: {evt.reminderMinutes} mins prior
                   </div>
 
                   {evt.description && (
-                    <p style={{ fontSize: '0.825rem', color: 'var(--color-text-secondary)', lineHeight: 1.45, marginBottom: '0.75rem' }}>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', lineHeight: 1.45, marginBottom: '0.75rem', wordBreak: 'break-word' }}>
                       {evt.description}
                     </p>
                   )}
@@ -204,9 +234,10 @@ export default function PersonalWorkspaceView() {
                         padding: '0.5rem 0.75rem',
                         background: 'var(--color-danger-bg)',
                         borderRadius: '4px',
-                        fontSize: '0.75rem',
+                        fontSize: '0.72rem',
                         color: 'var(--color-danger)',
                         marginBottom: '0.75rem',
+                        lineHeight: 1.4,
                       }}
                     >
                       {evt.clashDetails}
@@ -221,7 +252,7 @@ export default function PersonalWorkspaceView() {
                       background: 'none',
                       border: 'none',
                       color: 'var(--color-danger)',
-                      fontSize: '0.75rem',
+                      fontSize: '0.72rem',
                       cursor: 'pointer',
                       padding: '0.2rem 0.5rem',
                     }}
@@ -240,10 +271,7 @@ export default function PersonalWorkspaceView() {
         <div
           style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
+            inset: 0,
             backgroundColor: 'rgba(28, 25, 23, 0.6)',
             zIndex: 100,
             display: 'flex',
@@ -255,7 +283,7 @@ export default function PersonalWorkspaceView() {
         >
           <div
             className="editorial-card"
-            style={{ width: '100%', maxWidth: '480px', padding: '2rem' }}
+            style={{ width: '100%', maxWidth: '480px', padding: '2rem', boxSizing: 'border-box' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="editorial-card-header">
@@ -298,7 +326,7 @@ export default function PersonalWorkspaceView() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }} className="form-group">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }} className="form-group">
                 <div>
                   <label className="form-label" htmlFor="evtStartTime">
                     Start Time
@@ -335,13 +363,13 @@ export default function PersonalWorkspaceView() {
                   id="evtDesc"
                   className="form-textarea"
                   rows={2}
-                  placeholder="Private details (never transmitted to institution admins)"
+                  placeholder="Private details (strictly isolated in personal_events)"
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
@@ -350,7 +378,7 @@ export default function PersonalWorkspaceView() {
                   Cancel
                 </button>
                 <button type="submit" className="btn-editorial-primary">
-                  Save to Personal Calendar
+                  Save to Demo Calendar
                 </button>
               </div>
             </form>

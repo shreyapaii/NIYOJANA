@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, ROLES } from '../../context/AuthContext';
 import GlassAuthCard from './GlassAuthCard';
 
 export default function SignupForm() {
-  const { setAuthView, rolesMetadata } = useAuth();
+  const { setAuthView } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
@@ -13,10 +13,14 @@ export default function SignupForm() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [notice, setNotice] = useState(null);
 
-  // Filter out SUPER_ADMIN — No public Super Admin registration permitted
-  const allowedPublicRoles = Object.values(rolesMetadata).filter(
-    (r) => r.key !== 'SUPER_ADMIN'
-  );
+  // Five allowed institutional roles for public registration request (SUPER_ADMIN strictly excluded)
+  const allowedRegistrationRoles = [
+    ROLES.STUDENT,
+    ROLES.TEACHER,
+    ROLES.TRANSPORT_COORDINATOR,
+    ROLES.DRIVER,
+    ROLES.INSTITUTION_ADMIN,
+  ];
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -36,17 +40,17 @@ export default function SignupForm() {
       return;
     }
 
-    // Backend Stage 4.1 implements Login, Refresh, and Logout. Public registration is scheduled for Stage 4.4.
+    // Explicitly notify that registration is NOT yet available on the backend
     setNotice({
-      type: 'info',
+      type: 'warning',
       message:
-        'Registration request submitted. Note: Backend Stage 4.1 focuses on core authentication foundation (BCrypt verification, Session Family Refresh, Logout). Public user registration provisioning will be activated following Stage 4.4 approval. You can use existing provisioned accounts or the Evaluator Quick Access to sign in.',
+        'Registration is not yet available. Self-service account registration is pending backend Stage 4.4 approval. Currently, accounts are provisioned directly by your institution administrator. Please sign in with your assigned institutional credentials.',
     });
   };
 
   const footerContent = (
-    <div>
-      <span style={{ color: 'rgba(255, 255, 255, 0.65)' }}>Already have an institutional account? </span>
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+      <span style={{ color: 'rgba(255, 255, 255, 0.65)' }}>Already have an institutional account?&nbsp;</span>
       <button
         type="button"
         onClick={() => setAuthView('login')}
@@ -71,25 +75,43 @@ export default function SignupForm() {
       subtitle="Register your academic or transportation identity in the NIYOJANA schedule network."
       footer={footerContent}
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} style={{ width: '100%' }}>
+        {/* Registration Unavailability Banner */}
+        <div
+          style={{
+            background: 'rgba(133, 77, 14, 0.35)',
+            border: '1px solid rgba(243, 220, 189, 0.4)',
+            color: '#FEF9EE',
+            padding: '0.75rem 1rem',
+            borderRadius: '6px',
+            fontSize: '0.78rem',
+            lineHeight: 1.45,
+            marginBottom: '1.25rem',
+            wordBreak: 'break-word',
+          }}
+        >
+          <strong style={{ color: '#D4AF7A' }}>Registration Status:</strong> Public self-registration is currently unavailable pending backend Stage 4.4 approval. User accounts are provisioned by institution administrators.
+        </div>
+
         {notice && (
           <div
             style={{
               background:
                 notice.type === 'error'
                   ? 'rgba(140, 34, 34, 0.35)'
-                  : 'rgba(30, 58, 95, 0.45)',
+                  : 'rgba(133, 77, 14, 0.35)',
               border: `1px solid ${
                 notice.type === 'error'
                   ? 'rgba(241, 195, 195, 0.4)'
-                  : 'rgba(198, 217, 236, 0.4)'
+                  : 'rgba(243, 220, 189, 0.4)'
               }`,
-              color: notice.type === 'error' ? '#FBEAEA' : '#EEF4FA',
+              color: notice.type === 'error' ? '#FBEAEA' : '#FEF9EE',
               padding: '0.75rem 1rem',
               borderRadius: '6px',
               fontSize: '0.8rem',
               marginBottom: '1.25rem',
               lineHeight: 1.45,
+              wordBreak: 'break-word',
             }}
           >
             {notice.message}
@@ -112,7 +134,7 @@ export default function SignupForm() {
           <strong style={{ color: '#D4AF7A' }}>Security Invariant:</strong> Super Administrator accounts are strictly provisioned via system administrator configuration and cannot be created via public registration.
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
           <div>
             <label
               htmlFor="fullName"
@@ -148,7 +170,7 @@ export default function SignupForm() {
                 marginBottom: '0.35rem',
               }}
             >
-              Username
+              Username (Scoped per Institution)
             </label>
             <input
               id="username"
@@ -186,7 +208,7 @@ export default function SignupForm() {
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
           <div>
             <label
               htmlFor="institutionCode"
@@ -231,7 +253,7 @@ export default function SignupForm() {
               value={role}
               onChange={(e) => setRole(e.target.value)}
             >
-              {allowedPublicRoles.map((r) => (
+              {allowedRegistrationRoles.map((r) => (
                 <option key={r.key} value={r.key}>
                   {r.label}
                 </option>
@@ -240,7 +262,7 @@ export default function SignupForm() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
           <div>
             <label
               htmlFor="signupPassword"

@@ -15,7 +15,7 @@ export default function ForgotPasswordForm() {
   };
 
   const footerContent = (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
       <button
         type="button"
         onClick={() => setAuthView('login')}
@@ -55,7 +55,7 @@ export default function ForgotPasswordForm() {
       footer={footerContent}
     >
       {submitted ? (
-        <div style={{ textAlign: 'center', padding: '1rem 0' }}>
+        <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
           <div
             style={{
               background: 'rgba(27, 77, 62, 0.35)',
@@ -63,12 +63,13 @@ export default function ForgotPasswordForm() {
               color: '#EEF6F2',
               padding: '1rem',
               borderRadius: '6px',
-              fontSize: '0.85rem',
+              fontSize: '0.825rem',
               lineHeight: 1.5,
-              marginBottom: '1.5rem',
+              marginBottom: '1.25rem',
+              wordBreak: 'break-word',
             }}
           >
-            Password reset instructions dispatched to <strong style={{ color: '#FFFFFF' }}>{email}</strong>. Please check your institutional inbox for the one-time reset token.
+            Password recovery dispatch request recorded for <strong style={{ color: '#FFFFFF' }}>{email}</strong>. (Note: Automated SMTP mail dispatch is scheduled for backend Stage 4.5. Please contact your administrator if immediate assistance is required).
           </div>
 
           <button
@@ -80,7 +81,7 @@ export default function ForgotPasswordForm() {
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} style={{ width: '100%' }}>
           <div style={{ marginBottom: '1.5rem' }}>
             <label
               htmlFor="forgotEmail"

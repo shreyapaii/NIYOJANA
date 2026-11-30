@@ -8,7 +8,8 @@ export default function EducationWorkspaceView() {
   const [proposalText, setProposalText] = useState('');
   const [proposalSubmitted, setProposalSubmitted] = useState(false);
 
-  const canEditSchedule = ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'DEPARTMENT_COORDINATOR'].includes(activeRole);
+  // Enforce approved 6 roles: SUPER_ADMIN, INSTITUTION_ADMIN, TEACHER, STUDENT, TRANSPORT_COORDINATOR, DRIVER
+  const canEditSchedule = ['SUPER_ADMIN', 'INSTITUTION_ADMIN'].includes(activeRole);
   const isTeacher = activeRole === 'TEACHER';
 
   // Academic Days & Time Slots
@@ -24,8 +25,8 @@ export default function EducationWorkspaceView() {
     { id: 'p6', time: '03:00 – 04:00', label: 'Period 6' },
   ];
 
-  // Schedule matrix
-  const scheduleData = {
+  // Hardcoded demonstration schedule matrix for algorithmic layout visualization
+  const demoScheduleData = {
     Monday: {
       p1: { code: 'CS501', title: 'Algorithms (DAA)', room: 'LH-201', teacher: 'Dr. V. Rao', type: 'lecture' },
       p2: { code: 'CS502', title: 'Operating Systems', room: 'LH-201', teacher: 'Prof. K. Sharma', type: 'lecture' },
@@ -72,28 +73,52 @@ export default function EducationWorkspaceView() {
         setProposalSubmitted(false);
         setProposalText('');
         setShowConstraintModal(false);
-      }, 2000);
+      }, 2500);
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      {/* Demonstration Data Advisory Notice */}
+      <div
+        style={{
+          background: 'var(--color-warning-bg)',
+          border: '1px solid var(--color-warning-border)',
+          borderRadius: '6px',
+          padding: '0.85rem 1.25rem',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '0.75rem',
+          fontSize: '0.8rem',
+          lineHeight: 1.45,
+          color: 'var(--color-warning)',
+          wordBreak: 'break-word',
+        }}
+      >
+        <span className="badge badge-warning" style={{ flexShrink: 0, marginTop: '0.1rem' }}>
+          DEMONSTRATION PREVIEW
+        </span>
+        <div>
+          <strong>Algorithmic Model Simulation:</strong> The timetable schedules, classroom allocations, and constraint parameters below are pre-computed sample demonstration datasets for UI/UX verification. Dynamic query retrieval and live solver persistence will be connected in Phase 5 (Repositories) and Phase 8 (Engine 1 DAA Solver).
+        </div>
+      </div>
+
       {/* Workspace Header & Class Selector */}
-      <div className="editorial-card">
+      <div className="editorial-card" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Engine 1 (DAA) &bull; CSP Solver Coordination</div>
-            <h2 style={{ fontSize: '1.75rem', color: 'var(--color-text-primary)' }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Engine 1 (DAA) &bull; CSP Solver Interface</div>
+            <h2 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.75rem)', color: 'var(--color-text-primary)' }}>
               Curriculum Timetable &amp; Classroom Allocation
             </h2>
             <p className="editorial-caption" style={{ marginTop: '0.35rem' }}>
-              Multi-variable Constraint Satisfaction solver enforcing zero faculty collisions, room capacity bounds, and transit coordination.
+              Multi-variable Constraint Satisfaction solver design enforcing zero teacher collisions, room capacity bounds, and transit coordination.
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <label htmlFor="classSelect" style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--color-text-secondary)' }}>
+              <label htmlFor="classSelect" style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
                 Academic Class:
               </label>
               <select
@@ -106,7 +131,6 @@ export default function EducationWorkspaceView() {
                 <option value="CSE-5A">CSE — 5A (Core)</option>
                 <option value="CSE-5B">CSE — 5B (Core)</option>
                 <option value="AI-5A">AI&amp;ML — 5A</option>
-                <option value="ISE-5A">ISE — 5A</option>
               </select>
             </div>
 
@@ -114,6 +138,7 @@ export default function EducationWorkspaceView() {
               <button
                 onClick={() => setShowConstraintModal(true)}
                 className="btn-editorial-primary"
+                style={{ whiteSpace: 'nowrap' }}
               >
                 + Propose Constraint
               </button>
@@ -121,8 +146,9 @@ export default function EducationWorkspaceView() {
 
             {isTeacher && (
               <button
-                onClick={() => alert('Faculty Slot Swap Request dialog will be activated in Phase 8.')}
+                onClick={() => alert('Faculty Slot Swap Request will be activated in Phase 8.')}
                 className="btn-editorial-secondary"
+                style={{ whiteSpace: 'nowrap' }}
               >
                 Request Slot Swap
               </button>
@@ -134,35 +160,35 @@ export default function EducationWorkspaceView() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
             gap: '1rem',
-            marginTop: '1.5rem',
+            marginTop: '1.25rem',
             paddingTop: '1.25rem',
             borderTop: '1px solid var(--color-border-subtle)',
           }}
         >
-          <div>
-            <span className="editorial-caption">Weekly Allocated Hours</span>
+          <div style={{ minWidth: 0 }}>
+            <span className="editorial-caption">Simulated Allocated Hours</span>
             <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-burgundy)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
               30 Periods <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-sans)', fontWeight: '400' }}>/ 36 Available</span>
             </div>
           </div>
 
-          <div>
-            <span className="editorial-caption">Hard Constraints Enforced</span>
+          <div style={{ minWidth: 0 }}>
+            <span className="editorial-caption">Simulated Hard Constraints</span>
             <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-success)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
-              18 Rules <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontFamily: 'var(--font-sans)', fontWeight: '500' }}>&bull; Zero Violations</span>
+              18 Rules <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontFamily: 'var(--font-sans)', fontWeight: '500' }}>&bull; Zero Clashes</span>
             </div>
           </div>
 
-          <div>
-            <span className="editorial-caption">Soft Preference Optimization</span>
+          <div style={{ minWidth: 0 }}>
+            <span className="editorial-caption">Simulated Soft Heuristic Score</span>
             <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-brass)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
               94.2% <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-sans)', fontWeight: '400' }}>Heuristic Fit</span>
             </div>
           </div>
 
-          <div>
+          <div style={{ minWidth: 0 }}>
             <span className="editorial-caption">Transit Bus Departure Sync</span>
             <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
               16:15 Departure <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontFamily: 'var(--font-sans)', fontWeight: '500' }}>&bull; 15m Buffer</span>
@@ -172,26 +198,26 @@ export default function EducationWorkspaceView() {
       </div>
 
       {/* Timetable Master Grid */}
-      <div className="editorial-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="editorial-card" style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h3 style={{ fontSize: '1.15rem', color: 'var(--color-text-primary)' }}>
               Weekly Academic Schedule &bull; {selectedClass}
             </h3>
             <span className="editorial-caption">
-              Synchronized against faculty availability and lecture hall capacities.
+              Pre-computed demonstration layout for faculty availability and lecture hall allocations.
             </span>
           </div>
-          <span className="badge badge-success">AC-3 Constraint Arc Consistent</span>
+          <span className="badge badge-warning">SAMPLE DEMO DATASET</span>
         </div>
 
-        <div className="editorial-table-container" style={{ border: 'none', borderRadius: 0 }}>
-          <table className="editorial-table">
+        <div className="editorial-table-container" style={{ border: 'none', borderRadius: 0, width: '100%', overflowX: 'auto' }}>
+          <table className="editorial-table" style={{ minWidth: '850px' }}>
             <thead>
               <tr>
                 <th style={{ width: '110px' }}>Day</th>
                 {timeSlots.map((slot) => (
-                  <th key={slot.id} style={{ textAlign: 'center', minWidth: slot.isBreak ? '75px' : '150px' }}>
+                  <th key={slot.id} style={{ textAlign: 'center', minWidth: slot.isBreak ? '75px' : '140px' }}>
                     <div>{slot.label}</div>
                     <div style={{ fontSize: '0.68rem', fontWeight: '400', color: 'var(--color-text-muted)', textTransform: 'none', marginTop: '0.15rem' }}>
                       {slot.time}
@@ -202,7 +228,7 @@ export default function EducationWorkspaceView() {
             </thead>
             <tbody>
               {days.map((day) => {
-                const daySchedule = scheduleData[day] || {};
+                const daySchedule = demoScheduleData[day] || {};
 
                 return (
                   <tr key={day}>
@@ -213,7 +239,7 @@ export default function EducationWorkspaceView() {
                     {/* Period 1 */}
                     <td>
                       {daySchedule.p1 && (
-                        <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.5rem 0.6rem' }}>
+                        <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.45rem 0.55rem' }}>
                           <div style={{ fontWeight: '600', color: 'var(--color-burgundy)', fontSize: '0.8rem' }}>{daySchedule.p1.code}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--color-text-primary)', marginTop: '0.1rem' }}>{daySchedule.p1.title}</div>
                           <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
@@ -226,7 +252,7 @@ export default function EducationWorkspaceView() {
                     {/* Period 2 */}
                     <td>
                       {daySchedule.p2 && (
-                        <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.5rem 0.6rem' }}>
+                        <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.45rem 0.55rem' }}>
                           <div style={{ fontWeight: '600', color: 'var(--color-burgundy)', fontSize: '0.8rem' }}>{daySchedule.p2.code}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--color-text-primary)', marginTop: '0.1rem' }}>{daySchedule.p2.title}</div>
                           <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
@@ -244,7 +270,7 @@ export default function EducationWorkspaceView() {
                     {/* Period 3 */}
                     <td>
                       {daySchedule.p3 && (
-                        <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.5rem 0.6rem' }}>
+                        <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.45rem 0.55rem' }}>
                           <div style={{ fontWeight: '600', color: 'var(--color-burgundy)', fontSize: '0.8rem' }}>{daySchedule.p3.code}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--color-text-primary)', marginTop: '0.1rem' }}>{daySchedule.p3.title}</div>
                           <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
@@ -257,7 +283,7 @@ export default function EducationWorkspaceView() {
                     {/* Period 4 */}
                     <td>
                       {daySchedule.p4 && (
-                        <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.5rem 0.6rem' }}>
+                        <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.45rem 0.55rem' }}>
                           <div style={{ fontWeight: '600', color: 'var(--color-burgundy)', fontSize: '0.8rem' }}>{daySchedule.p4.code}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--color-text-primary)', marginTop: '0.1rem' }}>{daySchedule.p4.title}</div>
                           <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
@@ -290,7 +316,7 @@ export default function EducationWorkspaceView() {
                       <>
                         <td>
                           {daySchedule.p5 && (
-                            <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.5rem 0.6rem' }}>
+                            <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.45rem 0.55rem' }}>
                               <div style={{ fontWeight: '600', color: 'var(--color-burgundy)', fontSize: '0.8rem' }}>{daySchedule.p5.code}</div>
                               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-primary)', marginTop: '0.1rem' }}>{daySchedule.p5.title}</div>
                               <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
@@ -301,7 +327,7 @@ export default function EducationWorkspaceView() {
                         </td>
                         <td>
                           {daySchedule.p6 && (
-                            <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.5rem 0.6rem' }}>
+                            <div style={{ background: 'var(--color-canvas)', border: '1px solid var(--color-border)', borderRadius: '4px', padding: '0.45rem 0.55rem' }}>
                               <div style={{ fontWeight: '600', color: 'var(--color-burgundy)', fontSize: '0.8rem' }}>{daySchedule.p6.code}</div>
                               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-primary)', marginTop: '0.1rem' }}>{daySchedule.p6.title}</div>
                               <div style={{ fontSize: '0.68rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
@@ -321,24 +347,24 @@ export default function EducationWorkspaceView() {
       </div>
 
       {/* Active Hard & Soft Constraints Audit Table */}
-      <div className="editorial-card">
-        <div className="editorial-card-header">
+      <div className="editorial-card" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+        <div className="editorial-card-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
           <div>
-            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Engine 1 (DAA) Constraint Solver Engine</div>
-            <h3 style={{ fontSize: '1.25rem', color: 'var(--color-text-primary)' }}>Active Institutional Constraint Invariants</h3>
+            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Engine 1 (DAA) Constraint Solver Reference</div>
+            <h3 style={{ fontSize: '1.25rem', color: 'var(--color-text-primary)' }}>Institutional Constraint Rule Specifications</h3>
           </div>
-          <span className="badge badge-neutral">MongoDB Collection: constraints</span>
+          <span className="badge badge-warning">DEMO SPECIFICATIONS</span>
         </div>
 
-        <div className="editorial-table-container">
-          <table className="editorial-table">
+        <div className="editorial-table-container" style={{ width: '100%', overflowX: 'auto' }}>
+          <table className="editorial-table" style={{ minWidth: '600px' }}>
             <thead>
               <tr>
                 <th>Constraint Code</th>
                 <th>Classification</th>
                 <th>Description</th>
                 <th>Solver Heuristic</th>
-                <th>Status</th>
+                <th>Implementation Status</th>
               </tr>
             </thead>
             <tbody>
@@ -347,28 +373,28 @@ export default function EducationWorkspaceView() {
                 <td><span className="badge badge-danger">HARD CONSTRAINT</span></td>
                 <td>Teacher cannot be assigned to overlapping periods across multiple classes.</td>
                 <td>Minimum Remaining Values (MRV) / Forward Checking</td>
-                <td><span className="badge badge-success">0 Violations</span></td>
+                <td><span className="badge badge-neutral">Phase 8 Solver Pending</span></td>
               </tr>
               <tr>
                 <td><code>CONST-HARD-02</code></td>
                 <td><span className="badge badge-danger">HARD CONSTRAINT</span></td>
                 <td>Classroom capacity must exceed or equal enrolled class strength (CSE-5A = 60).</td>
                 <td>Domain Filtering / Capacity Bound Pruning</td>
-                <td><span className="badge badge-success">0 Violations</span></td>
+                <td><span className="badge badge-neutral">Phase 8 Solver Pending</span></td>
               </tr>
               <tr>
                 <td><code>CONST-SOFT-01</code></td>
                 <td><span className="badge badge-warning">SOFT PREFERENCE</span></td>
                 <td>Avoid scheduling heavy laboratory sessions on Monday mornings.</td>
                 <td>Penalty Weighting (Cost: 25 pts)</td>
-                <td><span className="badge badge-info">Optimal (Satisfied)</span></td>
+                <td><span className="badge badge-neutral">Phase 8 Solver Pending</span></td>
               </tr>
               <tr>
                 <td><code>CONST-TRANS-01</code></td>
                 <td><span className="badge badge-brass">CROSS-DOMAIN SYNC</span></td>
                 <td>Final class period must conclude at least 15 minutes prior to bus departure.</td>
                 <td>Inter-Engine Constraint Propagation</td>
-                <td><span className="badge badge-success">Satisfied (16:00 vs 16:15)</span></td>
+                <td><span className="badge badge-neutral">Phase 8 Solver Pending</span></td>
               </tr>
             </tbody>
           </table>
@@ -380,10 +406,7 @@ export default function EducationWorkspaceView() {
         <div
           style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
+            inset: 0,
             backgroundColor: 'rgba(28, 25, 23, 0.6)',
             zIndex: 100,
             display: 'flex',
@@ -395,7 +418,7 @@ export default function EducationWorkspaceView() {
         >
           <div
             className="editorial-card"
-            style={{ width: '100%', maxWidth: '520px', padding: '2rem' }}
+            style={{ width: '100%', maxWidth: '520px', padding: '2rem', boxSizing: 'border-box' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="editorial-card-header">
@@ -420,7 +443,7 @@ export default function EducationWorkspaceView() {
                   textAlign: 'center',
                 }}
               >
-                Constraint proposal submitted for Stage 4.4 and Phase 7 solver verification.
+                Constraint proposal simulation recorded. Live validation will activate upon Phase 7 workflow implementation.
               </div>
             ) : (
               <form onSubmit={handleProposeConstraint}>
@@ -438,11 +461,11 @@ export default function EducationWorkspaceView() {
                     required
                   />
                   <p className="editorial-caption" style={{ marginTop: '0.35rem' }}>
-                    Engine 2 validates and converts approved proposals into DAA solver rules stored in MongoDB.
+                    Engine 2 will parse and convert approved proposals into DAA solver rules in Phase 7.
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     onClick={() => setShowConstraintModal(false)}

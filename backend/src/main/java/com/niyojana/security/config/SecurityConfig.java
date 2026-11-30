@@ -15,6 +15,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -24,7 +25,7 @@ import java.util.List;
  * - BCrypt password encoder with configurable cost factor.
  * - Stateless session policy (no HTTP session state created).
  * - Public access to /api/v1/auth/** and /api/v1/health/**.
- * - CORS integration matching WebCorsConfig.
+ * - Externalized CORS allowed-origins configuration.
  */
 @Configuration
 @EnableWebSecurity
@@ -32,9 +33,16 @@ import java.util.List;
 public class SecurityConfig {
 
     private final int bcryptCost;
+    private final List<String> allowedOrigins;
 
-    public SecurityConfig(@Value("${security.bcrypt.cost:12}") int bcryptCost) {
+    public SecurityConfig(
+            @Value("${security.bcrypt.cost:12}") int bcryptCost,
+            @Value("${security.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}") String allowedOriginsStr) {
         this.bcryptCost = Math.max(4, Math.min(31, bcryptCost));
+        this.allowedOrigins = Arrays.stream(allowedOriginsStr.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
     @Bean
@@ -65,7 +73,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
+        config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

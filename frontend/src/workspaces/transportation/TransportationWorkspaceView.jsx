@@ -6,9 +6,12 @@ export default function TransportationWorkspaceView() {
   const [selectedRouteFilter, setSelectedRouteFilter] = useState('ALL');
   const [showAddRouteModal, setShowAddRouteModal] = useState(false);
 
-  const canManageFleet = ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_STAFF'].includes(activeRole);
+  // Enforce approved 6 roles: SUPER_ADMIN, INSTITUTION_ADMIN, TEACHER, STUDENT, TRANSPORT_COORDINATOR, DRIVER
+  const canManageFleet = ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR'].includes(activeRole);
+  const isDriver = activeRole === 'DRIVER';
 
-  const routes = [
+  // Demonstration data for fleet & route verification
+  const demoRoutes = [
     {
       code: 'RT-01',
       name: 'North Campus & Majestic Shuttle',
@@ -21,7 +24,7 @@ export default function TransportationWorkspaceView() {
       stops: ['Hebbal Flyover', 'Mekhri Circle', 'Malleshwaram 8th Cross', 'Navrang Barricade', 'Campus Gate 1'],
       enrolledStudents: 52,
       capacity: 55,
-      status: 'On Schedule',
+      status: 'Simulated On Schedule',
     },
     {
       code: 'RT-02',
@@ -35,7 +38,7 @@ export default function TransportationWorkspaceView() {
       stops: ['Banashankari BDA', 'Jayanagar 4th Block', 'Dairy Circle', 'Koramangala Sony Signal', 'Campus Gate 2'],
       enrolledStudents: 48,
       capacity: 50,
-      status: 'On Schedule',
+      status: 'Simulated On Schedule',
     },
     {
       code: 'RT-03',
@@ -49,7 +52,7 @@ export default function TransportationWorkspaceView() {
       stops: ['Tin Factory', 'Indiranagar 100ft Road', 'Domlur Bridge', 'Agara Junction', 'Campus Gate 1'],
       enrolledStudents: 55,
       capacity: 55,
-      status: 'At Capacity',
+      status: 'Simulated At Capacity',
     },
     {
       code: 'RT-04',
@@ -63,22 +66,46 @@ export default function TransportationWorkspaceView() {
       stops: ['Nagasandra Metro', 'Yeshwanthpur TTMC', 'Rajajinagar 1st Block', 'Campus Gate 2'],
       enrolledStudents: 39,
       capacity: 45,
-      status: 'On Schedule',
+      status: 'Simulated On Schedule',
     },
   ];
 
   const filteredRoutes = selectedRouteFilter === 'ALL'
-    ? routes
-    : routes.filter((r) => r.code === selectedRouteFilter);
+    ? demoRoutes
+    : demoRoutes.filter((r) => r.code === selectedRouteFilter);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
+      {/* Demonstration Data Advisory Notice */}
+      <div
+        style={{
+          background: 'var(--color-warning-bg)',
+          border: '1px solid var(--color-warning-border)',
+          borderRadius: '6px',
+          padding: '0.85rem 1.25rem',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '0.75rem',
+          fontSize: '0.8rem',
+          lineHeight: 1.45,
+          color: 'var(--color-warning)',
+          wordBreak: 'break-word',
+        }}
+      >
+        <span className="badge badge-warning" style={{ flexShrink: 0, marginTop: '0.1rem' }}>
+          DEMONSTRATION PREVIEW
+        </span>
+        <div>
+          <strong>Transit Fleet Simulation:</strong> The bus routes, vehicles, driver assignments, and passenger counts below are demonstration records for UI/UX testing. Live MongoDB persistence and dynamic transit dispatch will be activated in Phase 11 (Autonomous Transportation Workspace).
+        </div>
+      </div>
+
       {/* Workspace Header */}
-      <div className="editorial-card">
+      <div className="editorial-card" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Autonomous Institutional Fleet Coordination</div>
-            <h2 style={{ fontSize: '1.75rem', color: 'var(--color-text-primary)' }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Autonomous Institutional Fleet Management</div>
+            <h2 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.75rem)', color: 'var(--color-text-primary)' }}>
               Transportation Fleet &amp; Transit Route Schedules
             </h2>
             <p className="editorial-caption" style={{ marginTop: '0.35rem' }}>
@@ -86,7 +113,7 @@ export default function TransportationWorkspaceView() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <select
               className="form-select"
               style={{ width: 'auto', minWidth: '150px', padding: '0.45rem 0.75rem', fontSize: '0.825rem' }}
@@ -104,8 +131,19 @@ export default function TransportationWorkspaceView() {
               <button
                 onClick={() => setShowAddRouteModal(true)}
                 className="btn-editorial-primary"
+                style={{ whiteSpace: 'nowrap' }}
               >
                 + Register New Route
+              </button>
+            )}
+
+            {isDriver && (
+              <button
+                onClick={() => alert('Driver Trip Log and Passenger Manifest will be activated in Phase 11.')}
+                className="btn-editorial-secondary"
+                style={{ whiteSpace: 'nowrap' }}
+              >
+                My Driver Manifest
               </button>
             )}
           </div>
@@ -115,35 +153,35 @@ export default function TransportationWorkspaceView() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
             gap: '1rem',
-            marginTop: '1.5rem',
+            marginTop: '1.25rem',
             paddingTop: '1.25rem',
             borderTop: '1px solid var(--color-border-subtle)',
           }}
         >
-          <div>
-            <span className="editorial-caption">Registered Fleet</span>
+          <div style={{ minWidth: 0 }}>
+            <span className="editorial-caption">Simulated Fleet</span>
             <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-burgundy)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
               12 Buses <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontFamily: 'var(--font-sans)', fontWeight: '500' }}>&bull; All Active</span>
             </div>
           </div>
 
-          <div>
+          <div style={{ minWidth: 0 }}>
             <span className="editorial-caption">Operating Routes</span>
             <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
-              4 Corridors <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-sans)', fontWeight: '400' }}>&bull; 19 Key Stops</span>
+              4 Corridors <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-sans)', fontWeight: '400' }}>&bull; 19 Stops</span>
             </div>
           </div>
 
-          <div>
-            <span className="editorial-caption">Transit Capacity Utilization</span>
+          <div style={{ minWidth: 0 }}>
+            <span className="editorial-caption">Simulated Capacity Load</span>
             <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-brass)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
               194 / 205 <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-sans)', fontWeight: '400' }}>(94.6%)</span>
             </div>
           </div>
 
-          <div>
+          <div style={{ minWidth: 0 }}>
             <span className="editorial-caption">Evening Academic Synchronization</span>
             <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-success)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
               16:15 PM Departure <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontFamily: 'var(--font-sans)', fontWeight: '500' }}>&bull; Locked</span>
@@ -153,27 +191,27 @@ export default function TransportationWorkspaceView() {
       </div>
 
       {/* Transit Routes Table */}
-      <div className="editorial-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="editorial-card" style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
+        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h3 style={{ fontSize: '1.15rem', color: 'var(--color-text-primary)' }}>Institutional Route Directory</h3>
-            <span className="editorial-caption">Configured stops, allocated bus numbers, and assigned certified drivers.</span>
+            <span className="editorial-caption">Demonstration stop sequences, allocated buses, and assigned drivers.</span>
           </div>
-          <span className="badge badge-neutral">MongoDB Collections: bus_routes, bus_vehicles, bus_drivers</span>
+          <span className="badge badge-warning">SAMPLE DEMO FLEET DATA</span>
         </div>
 
-        <div className="editorial-table-container" style={{ border: 'none', borderRadius: 0 }}>
-          <table className="editorial-table">
+        <div className="editorial-table-container" style={{ border: 'none', borderRadius: 0, width: '100%', overflowX: 'auto' }}>
+          <table className="editorial-table" style={{ minWidth: '750px' }}>
             <thead>
               <tr>
                 <th>Route</th>
                 <th>Corridor Name</th>
                 <th>Assigned Vehicle</th>
-                <th>Certified Driver</th>
+                <th>Assigned Driver</th>
                 <th>Morning Arrival</th>
                 <th>Evening Departure</th>
                 <th>Capacity</th>
-                <th>Operational Status</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
@@ -217,7 +255,7 @@ export default function TransportationWorkspaceView() {
                     </div>
                   </td>
                   <td>
-                    <span className={`badge ${r.status === 'On Schedule' ? 'badge-success' : 'badge-warning'}`}>
+                    <span className="badge badge-neutral">
                       {r.status}
                     </span>
                   </td>
@@ -229,36 +267,36 @@ export default function TransportationWorkspaceView() {
       </div>
 
       {/* Transit Integration with Academic Schedule Invariant */}
-      <div className="editorial-card" style={{ background: 'var(--color-surface)' }}>
-        <div className="editorial-card-header">
+      <div className="editorial-card" style={{ background: 'var(--color-surface)', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+        <div className="editorial-card-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
           <div>
-            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Cross-Engine Architecture Link</div>
+            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Cross-Engine Architecture Specification</div>
             <h3 style={{ fontSize: '1.2rem', color: 'var(--color-text-primary)' }}>
               Academic &bull; Transit Synchronization Protocol
             </h3>
           </div>
-          <span className="badge badge-success">Protocol Active</span>
+          <span className="badge badge-neutral">SPECIFICATION ACTIVE</span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem', fontSize: '0.825rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', fontSize: '0.825rem' }}>
           <div style={{ padding: '1rem', background: 'var(--color-canvas-subtle)', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
             <strong style={{ color: 'var(--color-burgundy)' }}>1. Departure Fencing Invariant</strong>
             <p style={{ color: 'var(--color-text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-              All afternoon academic lectures and laboratories conclude at 16:00. Campus bus departures are strictly locked at 16:15, guaranteeing a mandatory 15-minute egress window for both day students and faculty commuters.
+              All afternoon academic lectures and laboratories conclude at 16:00. Campus bus departures are strictly locked at 16:15, guaranteeing a mandatory 15-minute egress window for commuters.
             </p>
           </div>
 
           <div style={{ padding: '1rem', background: 'var(--color-canvas-subtle)', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
             <strong style={{ color: 'var(--color-burgundy)' }}>2. Morning Arrival Buffer</strong>
             <p style={{ color: 'var(--color-text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-              Route arrival target windows are calibrated between 08:30 and 08:45 AM, providing an 15 to 30-minute buffer prior to Period 1 commencement at 09:00 AM, accommodating potential traffic variances on arterial corridors.
+              Route arrival target windows are calibrated between 08:30 and 08:45 AM, providing an 15 to 30-minute buffer prior to Period 1 commencement at 09:00 AM.
             </p>
           </div>
 
           <div style={{ padding: '1rem', background: 'var(--color-canvas-subtle)', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
             <strong style={{ color: 'var(--color-burgundy)' }}>3. Multi-Tenant Data Isolation</strong>
             <p style={{ color: 'var(--color-text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-              Transport routes, fleet vehicles, and driver records are bound to the tenant's <code>institutionId</code>. Driver licenses and vehicle registrations are verified per institution with zero cross-tenant leakage.
+              Transport routes, fleet vehicles, and driver records are partitioned by <code>institutionId</code>. Driver licenses and vehicle registrations are verified per institution with zero cross-tenant leakage.
             </p>
           </div>
         </div>
@@ -269,10 +307,7 @@ export default function TransportationWorkspaceView() {
         <div
           style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
+            inset: 0,
             backgroundColor: 'rgba(28, 25, 23, 0.6)',
             zIndex: 100,
             display: 'flex',
@@ -284,12 +319,12 @@ export default function TransportationWorkspaceView() {
         >
           <div
             className="editorial-card"
-            style={{ width: '100%', maxWidth: '520px', padding: '2rem' }}
+            style={{ width: '100%', maxWidth: '520px', padding: '2rem', boxSizing: 'border-box' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="editorial-card-header">
               <div>
-                <div className="editorial-kicker">Transport Staff Provisioning</div>
+                <div className="editorial-kicker">Transport Coordinator Provisioning</div>
                 <h3 style={{ fontSize: '1.35rem', color: 'var(--color-text-primary)' }}>Register New Route</h3>
               </div>
               <button onClick={() => setShowAddRouteModal(false)} className="btn-editorial-subtle">
@@ -298,7 +333,7 @@ export default function TransportationWorkspaceView() {
             </div>
 
             <div style={{ padding: '1rem', background: 'var(--color-info-bg)', border: '1px solid var(--color-info-border)', borderRadius: '6px', color: 'var(--color-info)', fontSize: '0.825rem', marginBottom: '1.25rem' }}>
-              Route addition endpoints will be permanently connected to Phase 11 transport schedule repositories.
+              Route registration endpoints will be connected to Phase 11 transport schedule repositories.
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>

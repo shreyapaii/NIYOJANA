@@ -5,7 +5,7 @@ import SystemStatusModal from './SystemStatusModal';
 
 /**
  * Editorial Application Layout
- * Provides a structured, editorial-style workspace container with persistent sidebar,
+ * Provides a structured, editorial-style workspace container with responsive sidebar,
  * topbar breadcrumbs, and live Four-Engine diagnostics.
  */
 export default function AppLayout({
@@ -17,50 +17,84 @@ export default function AppLayout({
   children,
 }) {
   const [systemModalOpen, setSystemModalOpen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const isMongoConnected = healthData?.mongoStatus === 'CONNECTED';
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--color-canvas)' }}>
+    <div
+      style={{
+        display: 'flex',
+        minHeight: '100vh',
+        width: '100%',
+        maxWidth: '100vw',
+        overflowX: 'hidden',
+        backgroundColor: 'var(--color-canvas)',
+      }}
+    >
       {/* Editorial Sidebar */}
       <Sidebar
         activeWorkspace={activeWorkspace}
         onSelectWorkspace={onSelectWorkspace}
         onOpenSystemModal={() => setSystemModalOpen(true)}
         isMongoConnected={isMongoConnected}
+        isOpen={mobileSidebarOpen}
+        onClose={() => setMobileSidebarOpen(false)}
       />
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <div
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          minWidth: 0,
+          maxWidth: '100%',
+          overflowX: 'hidden',
+        }}
+      >
         <Topbar
           activeWorkspace={activeWorkspace}
           onOpenSystemModal={() => setSystemModalOpen(true)}
+          onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)}
           healthData={healthData}
           healthStatus={healthStatus}
         />
 
-        <main style={{ flex: 1, padding: '2rem 2.5rem', maxWidth: '1440px', width: '100%', margin: '0 auto' }}>
+        <main
+          style={{
+            flex: 1,
+            padding: 'clamp(1rem, 3vw, 2rem)',
+            maxWidth: '1440px',
+            width: '100%',
+            margin: '0 auto',
+            minWidth: 0,
+            boxSizing: 'border-box',
+          }}
+        >
           {children}
         </main>
 
         {/* Editorial University Footer */}
         <footer
           style={{
-            padding: '1.25rem 2.5rem',
+            padding: '1rem clamp(1rem, 3vw, 2rem)',
             borderTop: '1px solid var(--color-border)',
             backgroundColor: 'var(--color-surface)',
-            fontSize: '0.78rem',
+            fontSize: '0.75rem',
             color: 'var(--color-text-muted)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
           }}
         >
           <div>
             <strong>NIYOJANA</strong> — Constraint-Based Educational and Transport Scheduling Integration
           </div>
           <div>
-            Team 08 (Shreya Pai, Soundarya, Sanjana, Rajnish) • Guide: Santosh Pattar • Semester 5 Mini Project
+            Team 08 (Shreya Pai, Soundarya, Sanjana, Rajnish) &bull; Semester 5 Mini Project
           </div>
         </footer>
       </div>

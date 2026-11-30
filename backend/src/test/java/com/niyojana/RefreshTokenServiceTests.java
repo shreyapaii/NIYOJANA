@@ -239,4 +239,42 @@ class RefreshTokenServiceTests {
         // CRITICAL CHECK: Verify session was NOT revoked in MongoDB!
         assertFalse(updateFirstCalled.get(), "Arbitrary fake secret must NOT trigger session revocation");
     }
+
+    @Test
+    @DisplayName("Verify logout security: authentic token revokes session in datastore")
+    void testLogoutWithAuthenticTokenRevokesSession() {
+        String sessionFamilyId = "session-fam-006";
+        String genuineToken = sessionFamilyId + ".1.genuineSecret777";
+        String genuineHash = refreshTokenService.hashToken(genuineToken);
+
+        UserSession session = new UserSession();
+        session.setId(sessionFamilyId);
+        session.setUserId("user-001");
+        session.setCurrentRefreshTokenHash(genuineHash);
+        sessionStore.put(sessionFamilyId, session);
+
+        refreshTokenService.revokeSessionByRawToken(genuineToken);
+
+        assertTrue(updateFirstCalled.get(), "Presenting authentic token must successfully revoke the session");
+    }
+
+    @Test
+    @DisplayName("Verify logout security: forged secret paired with known session ID DOES NOT revoke victim session")
+    void testLogoutWithForgedSecretDoesNotRevokeSession() {
+        String sessionFamilyId = "session-fam-007";
+        String genuineToken = sessionFamilyId + ".1.authenticSecret888";
+        String genuineHash = refreshTokenService.hashToken(genuineToken);
+
+        UserSession session = new UserSession();
+        session.setId(sessionFamilyId);
+        session.setUserId("victim-user-001");
+        session.setCurrentRefreshTokenHash(genuineHash);
+        sessionStore.put(sessionFamilyId, session);
+
+        // Attacker creates forged token with victim's sessionFamilyId but attacker's random secret
+        String forgedToken = sessionFamilyId + ".1.attackerGuessedSecret999";
+        refreshTokenService.revokeSessionByRawToken(forgedToken);
+
+        assertFalse(updateFirstCalled.get(), "Forged token with non-matching secret must NOT revoke victim's session");
+    }
 }

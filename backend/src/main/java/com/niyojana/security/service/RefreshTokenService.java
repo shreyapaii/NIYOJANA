@@ -190,12 +190,29 @@ public class RefreshTokenService {
     }
 
     /**
-     * Revokes a session family using the presented raw refresh token.
+     * Revokes a session family using the presented raw refresh token,
+     * strictly verifying that the token genuinely belongs to the session (current, predecessor, or historical).
      */
     public void revokeSessionByRawToken(String rawRefreshToken) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            return;
+        }
         try {
             TokenParts parts = parseRawToken(rawRefreshToken);
-            revokeSessionById(parts.sessionFamilyId(), "User logout");
+            String presentedHash = hashToken(rawRefreshToken);
+
+            Optional<UserSession> sessionOpt = sessionRepository.findById(parts.sessionFamilyId());
+            if (sessionOpt.isPresent()) {
+                UserSession session = sessionOpt.get();
+                boolean isCurrent = presentedHash.equals(session.getCurrentRefreshTokenHash());
+                boolean isPrevious = presentedHash.equals(session.getPreviousRefreshTokenHash());
+                boolean isHistorical = session.getHistoricalTokenHashes() != null
+                        && session.getHistoricalTokenHashes().contains(presentedHash);
+
+                if (isCurrent || isPrevious || isHistorical) {
+                    revokeSessionById(parts.sessionFamilyId(), "User logout");
+                }
+            }
         } catch (Exception ignored) {
             // Safe handling: if token is malformed, no session to revoke
         }

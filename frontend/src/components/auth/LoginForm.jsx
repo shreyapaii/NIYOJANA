@@ -3,12 +3,11 @@ import { useAuth } from '../../context/AuthContext';
 import GlassAuthCard from './GlassAuthCard';
 
 export default function LoginForm() {
-  const { login, setAuthView, setDemoSession, rolesMetadata } = useAuth();
+  const { login, setAuthView } = useAuth();
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showDemoRoles, setShowDemoRoles] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -22,100 +21,50 @@ export default function LoginForm() {
     try {
       await login(usernameOrEmail.trim(), password.trim());
     } catch (err) {
-      setError(err.message || 'Authentication failed. Please verify credentials.');
+      setError(err.message || 'Authentication failed. Please verify your credentials.');
     } finally {
       setLoading(false);
     }
   };
 
   const footerContent = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button
-          type="button"
-          onClick={() => setAuthView('forgot')}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'rgba(212, 175, 122, 0.9)',
-            fontSize: '0.825rem',
-            cursor: 'pointer',
-            padding: 0,
-            textDecoration: 'none',
-          }}
-          onMouseEnter={(e) => (e.target.style.textDecoration = 'underline')}
-          onMouseLeave={(e) => (e.target.style.textDecoration = 'none')}
-        >
-          Forgot password?
-        </button>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+      <button
+        type="button"
+        onClick={() => setAuthView('forgot')}
+        style={{
+          background: 'none',
+          border: 'none',
+          color: 'rgba(212, 175, 122, 0.9)',
+          fontSize: '0.825rem',
+          cursor: 'pointer',
+          padding: 0,
+          textDecoration: 'none',
+        }}
+        onMouseEnter={(e) => (e.target.style.textDecoration = 'underline')}
+        onMouseLeave={(e) => (e.target.style.textDecoration = 'none')}
+      >
+        Forgot password?
+      </button>
 
-        <button
-          type="button"
-          onClick={() => setAuthView('signup')}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: '#FFFFFF',
-            fontSize: '0.825rem',
-            cursor: 'pointer',
-            padding: 0,
-            fontWeight: '600',
-            textDecoration: 'none',
-          }}
-          onMouseEnter={(e) => (e.target.style.textDecoration = 'underline')}
-          onMouseLeave={(e) => (e.target.style.textDecoration = 'none')}
-        >
-          Register New Account &rarr;
-        </button>
-      </div>
-
-      {/* Evaluator Quick Access Toggle */}
-      <div style={{ marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px dashed rgba(255, 255, 255, 0.15)' }}>
-        <button
-          type="button"
-          onClick={() => setShowDemoRoles(!showDemoRoles)}
-          style={{
-            background: 'rgba(255, 255, 255, 0.08)',
-            border: '1px solid rgba(255, 255, 255, 0.18)',
-            color: '#FAF7F2',
-            padding: '0.4rem 0.8rem',
-            borderRadius: '4px',
-            fontSize: '0.75rem',
-            cursor: 'pointer',
-            width: '100%',
-          }}
-        >
-          {showDemoRoles ? 'Hide Evaluator Quick Access ▲' : '⚡ Evaluator Role Quick Access (Academic Preview) ▼'}
-        </button>
-
-        {showDemoRoles && (
-          <div style={{ marginTop: '0.75rem', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.4rem' }}>
-            {Object.values(rolesMetadata).map((role) => (
-              <button
-                key={role.key}
-                type="button"
-                onClick={() => setDemoSession(role.key)}
-                style={{
-                  background: 'rgba(88, 24, 37, 0.45)',
-                  border: '1px solid rgba(197, 168, 128, 0.3)',
-                  color: '#FAF7F2',
-                  padding: '0.4rem 0.5rem',
-                  borderRadius: '4px',
-                  fontSize: '0.72rem',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-                title={role.description}
-              >
-                {role.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <button
+        type="button"
+        onClick={() => setAuthView('signup')}
+        style={{
+          background: 'none',
+          border: 'none',
+          color: '#FFFFFF',
+          fontSize: '0.825rem',
+          cursor: 'pointer',
+          padding: 0,
+          fontWeight: '600',
+          textDecoration: 'none',
+        }}
+        onMouseEnter={(e) => (e.target.style.textDecoration = 'underline')}
+        onMouseLeave={(e) => (e.target.style.textDecoration = 'none')}
+      >
+        Register New Account &rarr;
+      </button>
     </div>
   );
 
@@ -125,7 +74,7 @@ export default function LoginForm() {
       subtitle="Access your academic scheduling, transport allocation, or personal timetable workspace."
       footer={footerContent}
     >
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} style={{ width: '100%' }}>
         {error && (
           <div
             style={{
@@ -137,6 +86,7 @@ export default function LoginForm() {
               fontSize: '0.825rem',
               marginBottom: '1.25rem',
               lineHeight: 1.4,
+              wordBreak: 'break-word',
             }}
           >
             {error}
@@ -161,7 +111,7 @@ export default function LoginForm() {
             id="usernameOrEmail"
             type="text"
             className="glass-input"
-            placeholder="e.g. j.doe@institution.edu or coordinator_01"
+            placeholder="e.g. j.doe@institution.edu or admin"
             value={usernameOrEmail}
             onChange={(e) => setUsernameOrEmail(e.target.value)}
             disabled={loading}

@@ -83,7 +83,7 @@ function AppContent() {
   // Visual Treatment 2: Cinematic WebGL2 ATC Shader Authentication Pages
   if (!isAuthenticated) {
     return (
-      <div style={{ position: 'relative', minHeight: '100vh', width: '100vw', overflow: 'hidden' }}>
+      <div style={{ position: 'relative', minHeight: '100vh', width: '100%', maxWidth: '100vw', overflowX: 'hidden' }}>
         {/* Full-Screen Animated WebGL2 ATC Shader Canvas */}
         <AtcShaderCanvas />
 

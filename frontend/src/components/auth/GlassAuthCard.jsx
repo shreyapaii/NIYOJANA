@@ -5,6 +5,7 @@ import React from 'react';
  * 
  * Provides an atmospheric, translucent backdrop-filter panel with hairlines,
  * academic crest badge, and distinctive NIYOJANA branding.
+ * Fully responsive with zero horizontal overflow on mobile screens.
  */
 export default function GlassAuthCard({ title, subtitle, children, footer }) {
   return (
@@ -13,11 +14,13 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
         position: 'relative',
         zIndex: 1,
         minHeight: '100vh',
-        width: '100vw',
+        width: '100%',
+        maxWidth: '100vw',
+        overflowX: 'hidden',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '2rem 1rem',
+        padding: 'clamp(1rem, 4vw, 2rem)',
         boxSizing: 'border-box',
       }}
     >
@@ -25,12 +28,13 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
         className="glass-panel"
         style={{
           width: '100%',
-          maxWidth: '460px',
+          maxWidth: 'min(460px, 100%)',
           borderRadius: '12px',
-          padding: '2.5rem 2.25rem',
+          padding: 'clamp(1.5rem, 5vw, 2.5rem) clamp(1.25rem, 4vw, 2.25rem)',
           color: '#FAF7F2',
           position: 'relative',
           overflow: 'hidden',
+          boxSizing: 'border-box',
         }}
       >
         {/* Subtle Brass Accent Line at Top */}
@@ -46,25 +50,25 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
         />
 
         {/* Brand Header */}
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <div
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '44px',
-              height: '44px',
+              width: '42px',
+              height: '42px',
               borderRadius: '8px',
               background: 'linear-gradient(135deg, rgba(114, 32, 49, 0.9) 0%, rgba(88, 24, 37, 0.95) 100%)',
               border: '1px solid rgba(197, 168, 128, 0.35)',
               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-              marginBottom: '1rem',
+              marginBottom: '0.85rem',
             }}
           >
             <span
               style={{
                 fontFamily: 'var(--font-serif)',
-                fontSize: '1.4rem',
+                fontSize: '1.35rem',
                 fontWeight: '600',
                 color: '#FAF7F2',
               }}
@@ -76,11 +80,12 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
           <h1
             style={{
               fontFamily: 'var(--font-serif)',
-              fontSize: '1.85rem',
+              fontSize: 'clamp(1.5rem, 5vw, 1.85rem)',
               fontWeight: '500',
               color: '#FFFFFF',
               letterSpacing: '-0.02em',
               marginBottom: '0.35rem',
+              lineHeight: 1.2,
             }}
           >
             NIYOJANA
@@ -88,7 +93,7 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
 
           <p
             style={{
-              fontSize: '0.78rem',
+              fontSize: '0.75rem',
               color: 'rgba(255, 255, 255, 0.65)',
               letterSpacing: '0.04em',
               textTransform: 'uppercase',
@@ -102,12 +107,12 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
 
         {/* Card Title & Subtitle */}
         {(title || subtitle) && (
-          <div style={{ marginBottom: '1.75rem', textAlign: 'center' }}>
+          <div style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
             {title && (
               <h2
                 style={{
                   fontFamily: 'var(--font-serif)',
-                  fontSize: '1.35rem',
+                  fontSize: 'clamp(1.15rem, 4vw, 1.35rem)',
                   color: '#FFFFFF',
                   fontWeight: '500',
                   marginBottom: '0.35rem',
@@ -119,9 +124,10 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
             {subtitle && (
               <p
                 style={{
-                  fontSize: '0.825rem',
+                  fontSize: '0.8rem',
                   color: 'rgba(255, 255, 255, 0.6)',
                   lineHeight: 1.5,
+                  wordBreak: 'break-word',
                 }}
               >
                 {subtitle}
@@ -131,17 +137,17 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
         )}
 
         {/* Form Content */}
-        <div>{children}</div>
+        <div style={{ width: '100%' }}>{children}</div>
 
         {/* Card Footer Links */}
         {footer && (
           <div
             style={{
-              marginTop: '2rem',
+              marginTop: '1.75rem',
               paddingTop: '1.25rem',
               borderTop: '1px solid rgba(255, 255, 255, 0.1)',
               textAlign: 'center',
-              fontSize: '0.825rem',
+              fontSize: '0.8rem',
               color: 'rgba(255, 255, 255, 0.65)',
             }}
           >
@@ -152,14 +158,15 @@ export default function GlassAuthCard({ title, subtitle, children, footer }) {
         {/* Academic Accreditation Note */}
         <div
           style={{
-            marginTop: '1.5rem',
+            marginTop: '1.25rem',
             textAlign: 'center',
-            fontSize: '0.7rem',
+            fontSize: '0.68rem',
             color: 'rgba(255, 255, 255, 0.35)',
             letterSpacing: '0.02em',
+            lineHeight: 1.35,
           }}
         >
-          CSE-AI Team 08 • Constraint Satisfaction Solver &amp; Multi-Engine Coordination
+          CSE-AI Team 08 &bull; Constraint Satisfaction Solver &amp; Multi-Engine Coordination
         </div>
       </div>
     </div>
