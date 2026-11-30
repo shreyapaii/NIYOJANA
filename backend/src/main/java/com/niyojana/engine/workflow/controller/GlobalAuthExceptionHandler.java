@@ -29,6 +29,16 @@ public class GlobalAuthExceptionHandler {
         return buildErrorResponse(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(org.springframework.security.access.AccessDeniedException e) {
+        return buildErrorResponse(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    @ExceptionHandler(com.niyojana.security.tenant.TenantDatastoreUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handleDatastoreUnavailable(com.niyojana.security.tenant.TenantDatastoreUnavailableException e) {
+        return buildErrorResponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     @ExceptionHandler({JwtTokenExpiredException.class, JwtTokenInvalidException.class})
     public ResponseEntity<Map<String, Object>> handleJwtException(RuntimeException e) {
         return buildErrorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());

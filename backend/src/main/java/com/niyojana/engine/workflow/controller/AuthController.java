@@ -1,10 +1,15 @@
 package com.niyojana.engine.workflow.controller;
 
+import com.niyojana.engine.workflow.dto.ChangePasswordRequest;
 import com.niyojana.engine.workflow.dto.auth.LoginRequest;
 import com.niyojana.engine.workflow.dto.auth.LoginResponse;
 import com.niyojana.engine.workflow.dto.auth.TokenRefreshResponse;
+import com.niyojana.engine.workflow.dto.auth.UserProfileResponse;
 import com.niyojana.engine.workflow.dto.common.ApiResponse;
+import com.niyojana.security.principal.AuthenticatedUser;
 import com.niyojana.security.service.AuthService;
+import com.niyojana.security.tenant.TenantContext;
+import com.niyojana.security.tenant.TenantContextHolder;
 import com.niyojana.security.util.CookieUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,7 +20,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * Engine 2: Web Interaction & Workflow Engine
@@ -129,6 +139,60 @@ public class AuthController {
         }
 
         return ResponseEntity.ok(ApiResponse.success("Logged out successfully"));
+    }
+
+    /**
+     * Protected endpoint returning verified authenticated user profile and active TenantContext.
+     */
+    @GetMapping("/me")
+    public ResponseEntity<UserProfileResponse> me(
+            @AuthenticationPrincipal AuthenticatedUser userFromAnnotation,
+            Authentication authentication) {
+
+        AuthenticatedUser authenticatedUser = userFromAnnotation;
+        if (authenticatedUser == null && authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser principal) {
+            authenticatedUser = principal;
+        }
+
+        if (authenticatedUser == null) {
+            throw new BadCredentialsException("No authenticated principal available");
+        }
+
+        // Cross-verify with active ThreadLocal TenantContext
+        TenantContext tenantContext = TenantContextHolder.requireContext();
+
+        List<String> authorities = authenticatedUser.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toList();
+
+        UserProfileResponse response = new UserProfileResponse(
+                authenticatedUser.getId(),
+                authenticatedUser.getUsername(),
+                authenticatedUser.getEmail(),
+                authenticatedUser.getRole(),
+                authenticatedUser.getInstitutionId(),
+                tenantContext.getActiveTenantId(),
+                tenantContext.isGlobal(),
+                authorities
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Authenticated endpoint to change user password, revoking existing sessions and tokens.
+     */
+    @PostMapping("/change-password")
+    public ResponseEntity<ApiResponse> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+
+        if (user == null) {
+            throw new BadCredentialsException("Authentication required to change password");
+        }
+
+        authService.changePassword(user.getId(), request.getCurrentPassword(), request.getNewPassword());
+        return ResponseEntity.ok(ApiResponse.success("Password changed successfully. Active sessions revoked."));
     }
 
     /**

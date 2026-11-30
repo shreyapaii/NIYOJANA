@@ -31,17 +31,28 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
+    private final SecurityStampService securityStampService;
 
     @Autowired
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
-            RefreshTokenService refreshTokenService) {
+            RefreshTokenService refreshTokenService,
+            @Autowired(required = false) SecurityStampService securityStampService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.refreshTokenService = refreshTokenService;
+        this.securityStampService = securityStampService;
+    }
+
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider jwtTokenProvider,
+            RefreshTokenService refreshTokenService) {
+        this(userRepository, passwordEncoder, jwtTokenProvider, refreshTokenService, null);
     }
 
     /**
@@ -127,6 +138,30 @@ public class AuthService {
             } catch (Exception ignored) {
                 // Token may already be expired or invalid; safe to ignore during logout
             }
+        }
+    }
+
+    public void changePassword(String userId, String currentPassword, String newPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new BadCredentialsException("Current password does not match");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+
+        // Revoke all existing sessions and refresh tokens
+        refreshTokenService.revokeAllUserSessions(userId, "Password changed");
+
+        // Rotate security stamp immediately to revoke existing access tokens
+        if (securityStampService != null) {
+            securityStampService.rotateSecurityStamp(userId);
+        } else {
+            user.setSecurityStamp(java.util.UUID.randomUUID().toString().replace("-", ""));
+            userRepository.save(user);
         }
     }
 

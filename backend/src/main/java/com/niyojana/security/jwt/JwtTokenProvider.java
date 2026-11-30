@@ -32,10 +32,12 @@ public class JwtTokenProvider {
 
     private final SecretKey signingKey;
     private final Duration accessTokenExpiration;
+    private final long clockSkewSeconds;
 
     public JwtTokenProvider(
             @Value("${security.jwt.secret:}") String jwtSecret,
-            @Value("${security.jwt.expiration-seconds:900}") long expirationSeconds) {
+            @Value("${security.jwt.expiration-seconds:900}") long expirationSeconds,
+            @Value("${security.jwt.clock-skew-seconds:0}") long clockSkewSeconds) {
         
         byte[] secretBytes;
         if (jwtSecret != null && jwtSecret.trim().length() >= 32) {
@@ -47,6 +49,11 @@ public class JwtTokenProvider {
 
         this.signingKey = Keys.hmacShaKeyFor(secretBytes);
         this.accessTokenExpiration = Duration.ofSeconds(expirationSeconds);
+        this.clockSkewSeconds = Math.max(0, clockSkewSeconds);
+    }
+
+    public JwtTokenProvider(String jwtSecret, long expirationSeconds) {
+        this(jwtSecret, expirationSeconds, 0);
     }
 
     /**
@@ -76,6 +83,7 @@ public class JwtTokenProvider {
         try {
             return Jwts.parser()
                     .verifyWith(signingKey)
+                    .clockSkewSeconds(clockSkewSeconds)
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
