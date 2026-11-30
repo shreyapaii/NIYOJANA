@@ -34,6 +34,7 @@ public class JwtTokenProvider {
     private final Duration accessTokenExpiration;
     private final long clockSkewSeconds;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public JwtTokenProvider(
             @Value("${security.jwt.secret:}") String jwtSecret,
             @Value("${security.jwt.expiration-seconds:900}") long expirationSeconds,

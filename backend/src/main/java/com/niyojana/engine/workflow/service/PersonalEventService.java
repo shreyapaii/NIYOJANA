@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 /**
  * Personal Workspace Private Schedule Service
@@ -51,8 +52,15 @@ public class PersonalEventService {
 
     public PersonalEvent getEventById(String id) {
         String userId = requireAuthenticatedUserId();
-        return eventRepository.findByUserIdAndId(userId, id)
-                .orElseThrow(() -> new NoSuchElementException("PersonalEvent not found or access denied: " + id));
+        Optional<PersonalEvent> eventOpt = eventRepository.findById(id);
+        if (eventOpt.isEmpty()) {
+            throw new NoSuchElementException("PersonalEvent not found: " + id);
+        }
+        PersonalEvent event = eventOpt.get();
+        if (!event.getUserId().equals(userId)) {
+            throw new TenantAccessDeniedException("Access denied: You do not have permission to access personal events belonging to another user.");
+        }
+        return event;
     }
 
     public PersonalEvent createEvent(CreatePersonalEventRequest request) {
@@ -82,9 +90,14 @@ public class PersonalEventService {
 
     public void deleteEvent(String id) {
         String userId = requireAuthenticatedUserId();
-        if (!eventRepository.existsByUserIdAndId(userId, id)) {
-            throw new NoSuchElementException("PersonalEvent not found or access denied: " + id);
+        Optional<PersonalEvent> eventOpt = eventRepository.findById(id);
+        if (eventOpt.isEmpty()) {
+            throw new NoSuchElementException("PersonalEvent not found: " + id);
         }
-        eventRepository.deleteByUserIdAndId(userId, id);
+        PersonalEvent event = eventOpt.get();
+        if (!event.getUserId().equals(userId)) {
+            throw new TenantAccessDeniedException("Access denied: You do not have permission to delete personal events belonging to another user.");
+        }
+        eventRepository.deleteById(id);
     }
 }

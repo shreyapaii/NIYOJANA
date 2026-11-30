@@ -53,7 +53,7 @@ public class AsyncConfig implements AsyncConfigurer {
     @Bean(name = {"taskExecutor", "applicationTaskExecutor"})
     @Primary
     @Override
-    public Executor getAsyncExecutor() {
+    public ThreadPoolTaskExecutor getAsyncExecutor() {
         log.info("Initializing ThreadPoolTaskExecutor with TenantAwareTaskDecorator [corePoolSize={}, maxPoolSize={}, queueCapacity={}]",
                 corePoolSize, maxPoolSize, queueCapacity);
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();

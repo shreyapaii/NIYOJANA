@@ -55,7 +55,7 @@ public class SchedulingExecutionService {
             ClassroomRepository classroomRepository,
             TimeSlotRepository timeSlotRepository,
             PointInTimeConstraintSnapshotGenerator snapshotGenerator,
-            TimeSlotDistributedLockService lockService,
+            @org.springframework.beans.factory.annotation.Qualifier("schedulingScopeLockService") TimeSlotDistributedLockService lockService,
             AcademicCspSolver cspSolver,
             IndependentScheduleValidator scheduleValidator,
             TaskExecutor taskExecutor

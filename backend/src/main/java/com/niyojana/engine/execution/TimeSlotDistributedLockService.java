@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * Prevents concurrent overlapping timetable generation runs for the same institution scope
  * and issues monotonically increasing fencing tokens to prevent stale writes.
  */
-@Service
+@Service("schedulingScopeLockService")
 public class TimeSlotDistributedLockService {
 
     private static final Logger log = LoggerFactory.getLogger(TimeSlotDistributedLockService.class);

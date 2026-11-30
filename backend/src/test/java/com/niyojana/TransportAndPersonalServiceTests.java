@@ -136,6 +136,9 @@ class TransportAndPersonalServiceTests {
                         if (e.getId() == null) e.setId("pe-" + UUID.randomUUID());
                         personalDb.put(e.getId(), e);
                         return e;
+                    } else if ("findById".equals(method.getName())) {
+                        String id = (String) args[0];
+                        return Optional.ofNullable(personalDb.get(id));
                     } else if ("findByUserId".equals(method.getName())) {
                         String uid = (String) args[0];
                         return personalDb.values().stream().filter(e -> e.getUserId().equals(uid)).toList();
@@ -143,6 +146,10 @@ class TransportAndPersonalServiceTests {
                         String uid = (String) args[0];
                         String id = (String) args[1];
                         return personalDb.values().stream().filter(e -> e.getUserId().equals(uid) && e.getId().equals(id)).findFirst();
+                    } else if ("deleteById".equals(method.getName())) {
+                        String id = (String) args[0];
+                        personalDb.remove(id);
+                        return null;
                     }
                     return null;
                 }
