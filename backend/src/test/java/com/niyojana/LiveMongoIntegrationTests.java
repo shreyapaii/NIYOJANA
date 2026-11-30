@@ -31,9 +31,10 @@ class LiveMongoIntegrationTests {
             mongoUri = System.getenv("MONGODB_URI");
         }
         if (mongoUri == null || mongoUri.isBlank()) {
+            org.springframework.core.env.StandardEnvironment env = new org.springframework.core.env.StandardEnvironment();
             new com.niyojana.config.DotenvEnvironmentPostProcessor()
-                    .postProcessEnvironment(new org.springframework.core.env.StandardEnvironment(), new org.springframework.boot.SpringApplication());
-            mongoUri = System.getProperty("MONGODB_URI");
+                    .postProcessEnvironment(env, new org.springframework.boot.SpringApplication());
+            mongoUri = env.getProperty("MONGODB_URI");
         }
         String host = "localhost";
         int port = 27017;

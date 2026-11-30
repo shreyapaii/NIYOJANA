@@ -54,6 +54,7 @@ export const ROLES = {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [accessToken, setAccessToken] = useState(null);
+  const [targetInstitutionId, setTargetInstitutionId] = useState(null);
   const [authView, setAuthView] = useState('login'); // 'login' | 'signup' | 'forgot' | 'reset'
   const [isInitializing, setIsInitializing] = useState(true);
 
@@ -81,6 +82,11 @@ export function AuthProvider({ children }) {
     if (data?.accessToken && data?.user) {
       setAccessToken(data.accessToken);
       setUser(data.user);
+      if (data.user.role === 'SUPER_ADMIN') {
+        setTargetInstitutionId(null); // Defaults to GLOBAL mode
+      } else {
+        setTargetInstitutionId(data.user.institutionId);
+      }
       return data.user;
     }
     throw new Error('Invalid response structure received from authentication server');
@@ -92,6 +98,7 @@ export function AuthProvider({ children }) {
     } finally {
       setUser(null);
       setAccessToken(null);
+      setTargetInstitutionId(null);
       setAuthView('login');
     }
   };
@@ -105,6 +112,8 @@ export function AuthProvider({ children }) {
         user,
         accessToken,
         activeRole,
+        targetInstitutionId,
+        setTargetInstitutionId,
         isAuthenticated: !!user,
         authView,
         setAuthView,

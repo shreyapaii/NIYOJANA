@@ -1,346 +1,548 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import {
+  apiGetRoutes,
+  apiCreateRoute,
+  apiGetVehicles,
+  apiCreateVehicle,
+  apiGetDrivers,
+  apiCreateDriver,
+  apiGetSchedules,
+  apiCreateSchedule,
+} from '../../api/client';
 
 export default function TransportationWorkspaceView() {
-  const { activeRole } = useAuth();
-  const [selectedRouteFilter, setSelectedRouteFilter] = useState('ALL');
-  const [showAddRouteModal, setShowAddRouteModal] = useState(false);
+  const { accessToken, targetInstitutionId, activeRole } = useAuth();
 
-  // Enforce approved 6 roles: SUPER_ADMIN, INSTITUTION_ADMIN, TEACHER, STUDENT, TRANSPORT_COORDINATOR, DRIVER
+  const [activeTab, setActiveTab] = useState('routes'); // 'routes' | 'vehicles' | 'drivers' | 'schedules'
+  const [routes, setRoutes] = useState([]);
+  const [vehicles, setVehicles] = useState([]);
+  const [drivers, setDrivers] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
+
+  // Modals
+  const [showRouteModal, setShowRouteModal] = useState(false);
+  const [newRouteName, setNewRouteName] = useState('');
+  const [newStartLoc, setNewStartLoc] = useState('');
+  const [newEndLoc, setNewEndLoc] = useState('');
+
+  const [showVehicleModal, setShowVehicleModal] = useState(false);
+  const [newRegNum, setNewRegNum] = useState('');
+  const [newBusNum, setNewBusNum] = useState('');
+  const [newCapacity, setNewCapacity] = useState(50);
+
+  const [showDriverModal, setShowDriverModal] = useState(false);
+  const [newEmpCode, setNewEmpCode] = useState('');
+  const [newDriverName, setNewDriverName] = useState('');
+  const [newLicense, setNewLicense] = useState('');
+  const [newContact, setNewContact] = useState('');
+
   const canManageFleet = ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'TRANSPORT_COORDINATOR'].includes(activeRole);
-  const isDriver = activeRole === 'DRIVER';
 
-  // Demonstration data for fleet & route verification
-  const demoRoutes = [
-    {
-      code: 'RT-01',
-      name: 'North Campus & Majestic Shuttle',
-      vehicle: 'KA-04-E-1024',
-      vehicleType: 'Volvo 55-Seater',
-      driver: 'Ramesh Gowda',
-      driverPhone: '+91 98450 12345',
-      morningArrival: '08:35 AM',
-      eveningDeparture: '04:15 PM',
-      stops: ['Hebbal Flyover', 'Mekhri Circle', 'Malleshwaram 8th Cross', 'Navrang Barricade', 'Campus Gate 1'],
-      enrolledStudents: 52,
-      capacity: 55,
-      status: 'Simulated On Schedule',
-    },
-    {
-      code: 'RT-02',
-      name: 'South Suburb Express (Jayanagar / JP Nagar)',
-      vehicle: 'KA-04-E-2048',
-      vehicleType: 'Tata Starbus 50-Seater',
-      driver: 'Suresh Kumar',
-      driverPhone: '+91 98450 67890',
-      morningArrival: '08:40 AM',
-      eveningDeparture: '04:15 PM',
-      stops: ['Banashankari BDA', 'Jayanagar 4th Block', 'Dairy Circle', 'Koramangala Sony Signal', 'Campus Gate 2'],
-      enrolledStudents: 48,
-      capacity: 50,
-      status: 'Simulated On Schedule',
-    },
-    {
-      code: 'RT-03',
-      name: 'East Corridor (Indiranagar / Marathahalli)',
-      vehicle: 'KA-04-E-3096',
-      vehicleType: 'Ashok Leyland 55-Seater',
-      driver: 'Venkatesh Murthy',
-      driverPhone: '+91 98450 99887',
-      morningArrival: '08:30 AM',
-      eveningDeparture: '04:20 PM',
-      stops: ['Tin Factory', 'Indiranagar 100ft Road', 'Domlur Bridge', 'Agara Junction', 'Campus Gate 1'],
-      enrolledStudents: 55,
-      capacity: 55,
-      status: 'Simulated At Capacity',
-    },
-    {
-      code: 'RT-04',
-      name: 'West Transit Link (Rajajinagar / Vijayanagar)',
-      vehicle: 'KA-04-E-4120',
-      vehicleType: 'Tata Starbus 45-Seater',
-      driver: 'Manjunath Swamy',
-      driverPhone: '+91 98450 55443',
-      morningArrival: '08:42 AM',
-      eveningDeparture: '04:15 PM',
-      stops: ['Nagasandra Metro', 'Yeshwanthpur TTMC', 'Rajajinagar 1st Block', 'Campus Gate 2'],
-      enrolledStudents: 39,
-      capacity: 45,
-      status: 'Simulated On Schedule',
-    },
-  ];
+  const loadData = async () => {
+    setIsLoading(true);
+    setErrorMsg(null);
+    try {
+      const [rList, vList, dList, sList] = await Promise.all([
+        apiGetRoutes(accessToken, targetInstitutionId).catch(() => []),
+        apiGetVehicles(accessToken, targetInstitutionId).catch(() => []),
+        apiGetDrivers(accessToken, targetInstitutionId).catch(() => []),
+        apiGetSchedules(accessToken, targetInstitutionId).catch(() => []),
+      ]);
+      setRoutes(Array.isArray(rList) ? rList : []);
+      setVehicles(Array.isArray(vList) ? vList : []);
+      setDrivers(Array.isArray(dList) ? dList : []);
+      setSchedules(Array.isArray(sList) ? sList : []);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to load transportation resources');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  const filteredRoutes = selectedRouteFilter === 'ALL'
-    ? demoRoutes
-    : demoRoutes.filter((r) => r.code === selectedRouteFilter);
+  useEffect(() => {
+    loadData();
+  }, [accessToken, targetInstitutionId]);
+
+  const handleCreateRoute = async (e) => {
+    e.preventDefault();
+    try {
+      await apiCreateRoute({
+        routeName: newRouteName,
+        startLocation: newStartLoc,
+        endLocation: newEndLoc,
+        stops: [],
+      }, accessToken, targetInstitutionId);
+      setSuccessMsg(`Route '${newRouteName}' created successfully.`);
+      setShowRouteModal(false);
+      setNewRouteName('');
+      setNewStartLoc('');
+      setNewEndLoc('');
+      loadData();
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
+  };
+
+  const handleCreateVehicle = async (e) => {
+    e.preventDefault();
+    try {
+      await apiCreateVehicle({
+        registrationNumber: newRegNum,
+        busNumber: newBusNum,
+        capacity: Number(newCapacity),
+        status: 'ACTIVE',
+      }, accessToken, targetInstitutionId);
+      setSuccessMsg(`Vehicle '${newBusNum}' added to fleet.`);
+      setShowVehicleModal(false);
+      setNewRegNum('');
+      setNewBusNum('');
+      loadData();
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
+  };
+
+  const handleCreateDriver = async (e) => {
+    e.preventDefault();
+    try {
+      await apiCreateDriver({
+        employeeCode: newEmpCode,
+        fullName: newDriverName,
+        licenseNumber: newLicense,
+        contactNumber: newContact,
+      }, accessToken, targetInstitutionId);
+      setSuccessMsg(`Driver '${newDriverName}' registered.`);
+      setShowDriverModal(false);
+      setNewEmpCode('');
+      setNewDriverName('');
+      setNewLicense('');
+      setNewContact('');
+      loadData();
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
-      {/* Demonstration Data Advisory Notice */}
-      <div
-        style={{
-          background: 'var(--color-warning-bg)',
-          border: '1px solid var(--color-warning-border)',
-          borderRadius: '6px',
-          padding: '0.85rem 1.25rem',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '0.75rem',
-          fontSize: '0.8rem',
-          lineHeight: 1.45,
-          color: 'var(--color-warning)',
-          wordBreak: 'break-word',
-        }}
-      >
-        <span className="badge badge-warning" style={{ flexShrink: 0, marginTop: '0.1rem' }}>
-          DEMONSTRATION PREVIEW
-        </span>
+    <div style={{ padding: '1.5rem', maxWidth: '1400px', margin: '0 auto' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <strong>Transit Fleet Simulation:</strong> The bus routes, vehicles, driver assignments, and passenger counts below are demonstration records for UI/UX testing. Live MongoDB persistence and dynamic transit dispatch will be activated in Phase 11 (Autonomous Transportation Workspace).
+          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '2rem', color: 'var(--color-burgundy)', margin: 0 }}>
+            Transportation Workspace
+          </h1>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.95rem', marginTop: '0.25rem' }}>
+            Autonomous Fleet Transit, Driver Allocation & Operational Schedules
+          </p>
         </div>
-      </div>
 
-      {/* Workspace Header */}
-      <div className="editorial-card" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Autonomous Institutional Fleet Management</div>
-            <h2 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.75rem)', color: 'var(--color-text-primary)' }}>
-              Transportation Fleet &amp; Transit Route Schedules
-            </h2>
-            <p className="editorial-caption" style={{ marginTop: '0.35rem' }}>
-              Autonomous transport management synchronizing bus routes, vehicle capacity, and driver shifts with academic departure timetables.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <select
-              className="form-select"
-              style={{ width: 'auto', minWidth: '150px', padding: '0.45rem 0.75rem', fontSize: '0.825rem' }}
-              value={selectedRouteFilter}
-              onChange={(e) => setSelectedRouteFilter(e.target.value)}
+        {canManageFleet && (
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <button
+              onClick={() => setShowRouteModal(true)}
+              style={{ padding: '0.6rem 1.25rem', backgroundColor: 'var(--color-burgundy)', color: '#fff', borderRadius: '6px', border: 'none', fontWeight: 600, cursor: 'pointer' }}
             >
-              <option value="ALL">All Transit Routes (4)</option>
-              <option value="RT-01">RT-01 (North Campus)</option>
-              <option value="RT-02">RT-02 (South Suburb)</option>
-              <option value="RT-03">RT-03 (East Corridor)</option>
-              <option value="RT-04">RT-04 (West Transit)</option>
-            </select>
-
-            {canManageFleet && (
-              <button
-                onClick={() => setShowAddRouteModal(true)}
-                className="btn-editorial-primary"
-                style={{ whiteSpace: 'nowrap' }}
-              >
-                + Register New Route
-              </button>
-            )}
-
-            {isDriver && (
-              <button
-                onClick={() => alert('Driver Trip Log and Passenger Manifest will be activated in Phase 11.')}
-                className="btn-editorial-secondary"
-                style={{ whiteSpace: 'nowrap' }}
-              >
-                My Driver Manifest
-              </button>
-            )}
+              + Add Route
+            </button>
+            <button
+              onClick={() => setShowVehicleModal(true)}
+              style={{ padding: '0.6rem 1.25rem', backgroundColor: 'var(--color-canvas-subtle)', color: 'var(--color-text-primary)', borderRadius: '6px', border: '1px solid var(--color-border)', fontWeight: 600, cursor: 'pointer' }}
+            >
+              + Add Vehicle
+            </button>
+            <button
+              onClick={() => setShowDriverModal(true)}
+              style={{ padding: '0.6rem 1.25rem', backgroundColor: 'var(--color-canvas-subtle)', color: 'var(--color-text-primary)', borderRadius: '6px', border: '1px solid var(--color-border)', fontWeight: 600, cursor: 'pointer' }}
+            >
+              + Add Driver
+            </button>
           </div>
-        </div>
-
-        {/* Structural Metrics Ribbon */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '1rem',
-            marginTop: '1.25rem',
-            paddingTop: '1.25rem',
-            borderTop: '1px solid var(--color-border-subtle)',
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <span className="editorial-caption">Simulated Fleet</span>
-            <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-burgundy)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
-              12 Buses <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontFamily: 'var(--font-sans)', fontWeight: '500' }}>&bull; All Active</span>
-            </div>
-          </div>
-
-          <div style={{ minWidth: 0 }}>
-            <span className="editorial-caption">Operating Routes</span>
-            <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
-              4 Corridors <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-sans)', fontWeight: '400' }}>&bull; 19 Stops</span>
-            </div>
-          </div>
-
-          <div style={{ minWidth: 0 }}>
-            <span className="editorial-caption">Simulated Capacity Load</span>
-            <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-brass)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
-              194 / 205 <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontFamily: 'var(--font-sans)', fontWeight: '400' }}>(94.6%)</span>
-            </div>
-          </div>
-
-          <div style={{ minWidth: 0 }}>
-            <span className="editorial-caption">Evening Academic Synchronization</span>
-            <div style={{ fontSize: '1.25rem', fontWeight: '600', color: 'var(--color-success)', fontFamily: 'var(--font-serif)', marginTop: '0.15rem' }}>
-              16:15 PM Departure <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontFamily: 'var(--font-sans)', fontWeight: '500' }}>&bull; Locked</span>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Transit Routes Table */}
-      <div className="editorial-card" style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
-        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h3 style={{ fontSize: '1.15rem', color: 'var(--color-text-primary)' }}>Institutional Route Directory</h3>
-            <span className="editorial-caption">Demonstration stop sequences, allocated buses, and assigned drivers.</span>
-          </div>
-          <span className="badge badge-warning">SAMPLE DEMO FLEET DATA</span>
+      {/* Notifications */}
+      {successMsg && (
+        <div style={{ padding: '0.75rem 1rem', marginBottom: '1rem', backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)', border: '1px solid var(--color-success-border)', borderRadius: '6px' }}>
+          {successMsg}
         </div>
+      )}
+      {errorMsg && (
+        <div style={{ padding: '0.75rem 1rem', marginBottom: '1rem', backgroundColor: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: '1px solid var(--color-danger-border)', borderRadius: '6px' }}>
+          {errorMsg}
+        </div>
+      )}
 
-        <div className="editorial-table-container" style={{ border: 'none', borderRadius: 0, width: '100%', overflowX: 'auto' }}>
-          <table className="editorial-table" style={{ minWidth: '750px' }}>
+      {/* Tabs */}
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', marginBottom: '1.5rem', gap: '0.5rem' }}>
+        {[
+          { key: 'routes', label: `Routes (${routes.length})` },
+          { key: 'vehicles', label: `Fleet (${vehicles.length})` },
+          { key: 'drivers', label: `Drivers (${drivers.length})` },
+          { key: 'schedules', label: `Transit Schedules (${schedules.length})` },
+        ].map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setActiveTab(t.key)}
+            style={{
+              padding: '0.6rem 1rem',
+              border: 'none',
+              borderBottom: activeTab === t.key ? '2px solid var(--color-burgundy)' : '2px solid transparent',
+              background: 'none',
+              fontWeight: activeTab === t.key ? 600 : 400,
+              color: activeTab === t.key ? 'var(--color-burgundy)' : 'var(--color-text-secondary)',
+              cursor: 'pointer',
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab 1: Routes */}
+      {activeTab === 'routes' && (
+        <div style={{ backgroundColor: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <thead>
-              <tr>
-                <th>Route</th>
-                <th>Corridor Name</th>
-                <th>Assigned Vehicle</th>
-                <th>Assigned Driver</th>
-                <th>Morning Arrival</th>
-                <th>Evening Departure</th>
-                <th>Capacity</th>
-                <th>Status</th>
+              <tr style={{ backgroundColor: 'var(--color-canvas-subtle)', borderBottom: '1px solid var(--color-border)' }}>
+                <th style={{ padding: '0.75rem 1rem' }}>Route Name</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Origin</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Destination</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Stops Count</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Status</th>
               </tr>
             </thead>
             <tbody>
-              {filteredRoutes.map((r) => (
-                <tr key={r.code}>
-                  <td style={{ fontWeight: '600', color: 'var(--color-burgundy)' }}>
-                    <code>{r.code}</code>
-                  </td>
-                  <td>
-                    <div style={{ fontWeight: '600', color: 'var(--color-text-primary)' }}>{r.name}</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
-                      Key Stops: {r.stops.join(' &rarr; ')}
-                    </div>
-                  </td>
-                  <td>
-                    <div style={{ fontWeight: '500', color: 'var(--color-text-primary)' }}>{r.vehicle}</div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>{r.vehicleType}</div>
-                  </td>
-                  <td>
-                    <div style={{ fontWeight: '500', color: 'var(--color-text-primary)' }}>{r.driver}</div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)' }}>{r.driverPhone}</div>
-                  </td>
-                  <td>
-                    <span className="badge badge-neutral">{r.morningArrival}</span>
-                  </td>
-                  <td>
-                    <span className="badge badge-burgundy">{r.eveningDeparture}</span>
-                  </td>
-                  <td>
-                    <div style={{ fontSize: '0.8rem', fontWeight: '500' }}>
-                      {r.enrolledStudents} / {r.capacity}
-                    </div>
-                    <div style={{ width: '80px', height: '4px', background: 'var(--color-border)', borderRadius: '2px', marginTop: '0.25rem', overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          width: `${(r.enrolledStudents / r.capacity) * 100}%`,
-                          height: '100%',
-                          background: r.enrolledStudents === r.capacity ? 'var(--color-warning)' : 'var(--color-success)',
-                        }}
-                      />
-                    </div>
-                  </td>
-                  <td>
-                    <span className="badge badge-neutral">
-                      {r.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {routes.length === 0 ? (
+                <tr><td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>No routes currently configured.</td></tr>
+              ) : (
+                routes.map((r) => (
+                  <tr key={r.id} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                    <td style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>{r.routeName}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>{r.startLocation}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>{r.endLocation}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>{r.stops?.length || 0} stops</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>
+                      <span style={{ color: r.active ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                        {r.active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
-      </div>
+      )}
 
-      {/* Transit Integration with Academic Schedule Invariant */}
-      <div className="editorial-card" style={{ background: 'var(--color-surface)', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
-        <div className="editorial-card-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div>
-            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Cross-Engine Architecture Specification</div>
-            <h3 style={{ fontSize: '1.2rem', color: 'var(--color-text-primary)' }}>
-              Academic &bull; Transit Synchronization Protocol
-            </h3>
-          </div>
-          <span className="badge badge-neutral">SPECIFICATION ACTIVE</span>
+      {/* Tab 2: Fleet Vehicles */}
+      {activeTab === 'vehicles' && (
+        <div style={{ backgroundColor: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+            <thead>
+              <tr style={{ backgroundColor: 'var(--color-canvas-subtle)', borderBottom: '1px solid var(--color-border)' }}>
+                <th style={{ padding: '0.75rem 1rem' }}>Bus #</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Registration Number</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Capacity</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Operational Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {vehicles.length === 0 ? (
+                <tr><td colSpan="4" style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>No fleet vehicles registered.</td></tr>
+              ) : (
+                vehicles.map((v) => (
+                  <tr key={v.id} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                    <td style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>{v.busNumber}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>{v.registrationNumber}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>{v.capacity} passenger seats</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>
+                      <span
+                        style={{
+                          padding: '0.2rem 0.5rem',
+                          borderRadius: '4px',
+                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                          backgroundColor: v.status === 'ACTIVE' ? 'var(--color-success-bg)' : 'var(--color-warning-bg)',
+                          color: v.status === 'ACTIVE' ? 'var(--color-success)' : 'var(--color-warning)',
+                        }}
+                      >
+                        {v.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
+      )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', fontSize: '0.825rem' }}>
-          <div style={{ padding: '1rem', background: 'var(--color-canvas-subtle)', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
-            <strong style={{ color: 'var(--color-burgundy)' }}>1. Departure Fencing Invariant</strong>
-            <p style={{ color: 'var(--color-text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-              All afternoon academic lectures and laboratories conclude at 16:00. Campus bus departures are strictly locked at 16:15, guaranteeing a mandatory 15-minute egress window for commuters.
-            </p>
-          </div>
-
-          <div style={{ padding: '1rem', background: 'var(--color-canvas-subtle)', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
-            <strong style={{ color: 'var(--color-burgundy)' }}>2. Morning Arrival Buffer</strong>
-            <p style={{ color: 'var(--color-text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-              Route arrival target windows are calibrated between 08:30 and 08:45 AM, providing an 15 to 30-minute buffer prior to Period 1 commencement at 09:00 AM.
-            </p>
-          </div>
-
-          <div style={{ padding: '1rem', background: 'var(--color-canvas-subtle)', borderRadius: '6px', border: '1px solid var(--color-border)' }}>
-            <strong style={{ color: 'var(--color-burgundy)' }}>3. Multi-Tenant Data Isolation</strong>
-            <p style={{ color: 'var(--color-text-secondary)', marginTop: '0.35rem', lineHeight: 1.45 }}>
-              Transport routes, fleet vehicles, and driver records are partitioned by <code>institutionId</code>. Driver licenses and vehicle registrations are verified per institution with zero cross-tenant leakage.
-            </p>
-          </div>
+      {/* Tab 3: Drivers */}
+      {activeTab === 'drivers' && (
+        <div style={{ backgroundColor: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+            <thead>
+              <tr style={{ backgroundColor: 'var(--color-canvas-subtle)', borderBottom: '1px solid var(--color-border)' }}>
+                <th style={{ padding: '0.75rem 1rem' }}>Employee Code</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Full Name</th>
+                <th style={{ padding: '0.75rem 1rem' }}>License Number</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Contact Number</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {drivers.length === 0 ? (
+                <tr><td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>No drivers currently registered.</td></tr>
+              ) : (
+                drivers.map((d) => (
+                  <tr key={d.id} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                    <td style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>{d.employeeCode}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>{d.fullName}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>{d.licenseNumber}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>{d.contactNumber}</td>
+                    <td style={{ padding: '0.75rem 1rem' }}>
+                      <span style={{ color: d.active ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                        {d.active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      </div>
+      )}
 
-      {/* Modal: Add Route Dialog */}
-      {showAddRouteModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(28, 25, 23, 0.6)',
-            zIndex: 100,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem',
-          }}
-          onClick={() => setShowAddRouteModal(false)}
-        >
-          <div
-            className="editorial-card"
-            style={{ width: '100%', maxWidth: '520px', padding: '2rem', boxSizing: 'border-box' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="editorial-card-header">
-              <div>
-                <div className="editorial-kicker">Transport Coordinator Provisioning</div>
-                <h3 style={{ fontSize: '1.35rem', color: 'var(--color-text-primary)' }}>Register New Route</h3>
+      {/* Tab 4: Schedules */}
+      {activeTab === 'schedules' && (
+        <div style={{ backgroundColor: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)', overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+            <thead>
+              <tr style={{ backgroundColor: 'var(--color-canvas-subtle)', borderBottom: '1px solid var(--color-border)' }}>
+                <th style={{ padding: '0.75rem 1rem' }}>Trip Type</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Route</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Assigned Bus</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Driver</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Departure</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Arrival</th>
+                <th style={{ padding: '0.75rem 1rem' }}>Operating Days</th>
+              </tr>
+            </thead>
+            <tbody>
+              {schedules.length === 0 ? (
+                <tr><td colSpan="7" style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>No transit schedules published.</td></tr>
+              ) : (
+                schedules.map((s) => {
+                  const r = routes.find((route) => route.id === s.routeId);
+                  const v = vehicles.find((vehicle) => vehicle.id === s.vehicleId);
+                  const d = drivers.find((driver) => driver.id === s.driverId);
+                  return (
+                    <tr key={s.id} style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+                      <td style={{ padding: '0.75rem 1rem', fontWeight: 600 }}>{s.tripType}</td>
+                      <td style={{ padding: '0.75rem 1rem' }}>{r?.routeName || s.routeId}</td>
+                      <td style={{ padding: '0.75rem 1rem' }}>{v?.busNumber || s.vehicleId}</td>
+                      <td style={{ padding: '0.75rem 1rem' }}>{d?.fullName || s.driverId}</td>
+                      <td style={{ padding: '0.75rem 1rem' }}>{s.departureTime}</td>
+                      <td style={{ padding: '0.75rem 1rem' }}>{s.expectedArrivalTime}</td>
+                      <td style={{ padding: '0.75rem 1rem' }}>{Array.from(s.operatingDays || []).join(', ')}</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Modal: Add Route */}
+      {showRouteModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+          <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: '8px', width: '420px', maxWidth: '90%' }}>
+            <h3 style={{ margin: '0 0 1rem 0', fontFamily: 'var(--font-serif)', color: 'var(--color-burgundy)' }}>New Transit Route</h3>
+            <form onSubmit={handleCreateRoute}>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Route Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. North Campus Express"
+                  value={newRouteName}
+                  onChange={(e) => setNewRouteName(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
               </div>
-              <button onClick={() => setShowAddRouteModal(false)} className="btn-editorial-subtle">
-                &times;
-              </button>
-            </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Start Location</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Hebbal Flyover"
+                  value={newStartLoc}
+                  onChange={(e) => setNewStartLoc(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>End Location</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Campus Gate 1"
+                  value={newEndLoc}
+                  onChange={(e) => setNewEndLoc(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowRouteModal(false)}
+                  style={{ padding: '0.5rem 1rem', background: 'none', border: '1px solid var(--color-border)', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '0.5rem 1rem', backgroundColor: 'var(--color-burgundy)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Save Route
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
-            <div style={{ padding: '1rem', background: 'var(--color-info-bg)', border: '1px solid var(--color-info-border)', borderRadius: '6px', color: 'var(--color-info)', fontSize: '0.825rem', marginBottom: '1.25rem' }}>
-              Route registration endpoints will be connected to Phase 11 transport schedule repositories.
-            </div>
+      {/* Modal: Add Vehicle */}
+      {showVehicleModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+          <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: '8px', width: '420px', maxWidth: '90%' }}>
+            <h3 style={{ margin: '0 0 1rem 0', fontFamily: 'var(--font-serif)', color: 'var(--color-burgundy)' }}>Register Fleet Vehicle</h3>
+            <form onSubmit={handleCreateVehicle}>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Registration Number</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. KA-04-E-1024"
+                  value={newRegNum}
+                  onChange={(e) => setNewRegNum(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Bus Number / Designation</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. BUS-01"
+                  value={newBusNum}
+                  onChange={(e) => setNewBusNum(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Seating Capacity</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  value={newCapacity}
+                  onChange={(e) => setNewCapacity(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowVehicleModal(false)}
+                  style={{ padding: '0.5rem 1rem', background: 'none', border: '1px solid var(--color-border)', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '0.5rem 1rem', backgroundColor: 'var(--color-burgundy)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Add Vehicle
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-              <button onClick={() => setShowAddRouteModal(false)} className="btn-editorial-secondary">
-                Dismiss
-              </button>
-            </div>
+      {/* Modal: Add Driver */}
+      {showDriverModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+          <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: '8px', width: '420px', maxWidth: '90%' }}>
+            <h3 style={{ margin: '0 0 1rem 0', fontFamily: 'var(--font-serif)', color: 'var(--color-burgundy)' }}>Register Fleet Driver</h3>
+            <form onSubmit={handleCreateDriver}>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Employee Code</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. DRV-01"
+                  value={newEmpCode}
+                  onChange={(e) => setNewEmpCode(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Full Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Ramesh Gowda"
+                  value={newDriverName}
+                  onChange={(e) => setNewDriverName(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>License Number</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. KA04-2015-12345"
+                  value={newLicense}
+                  onChange={(e) => setNewLicense(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Contact Number</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. +91 98450 12345"
+                  value={newContact}
+                  onChange={(e) => setNewContact(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowDriverModal(false)}
+                  style={{ padding: '0.5rem 1rem', background: 'none', border: '1px solid var(--color-border)', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '0.5rem 1rem', backgroundColor: 'var(--color-burgundy)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Register Driver
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

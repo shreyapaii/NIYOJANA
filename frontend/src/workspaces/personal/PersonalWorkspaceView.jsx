@@ -1,384 +1,272 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import {
+  apiGetPersonalEvents,
+  apiCreatePersonalEvent,
+  apiDeletePersonalEvent,
+  apiListTimetables,
+} from '../../api/client';
 
 export default function PersonalWorkspaceView() {
-  const { user } = useAuth();
+  const { accessToken, user } = useAuth();
 
-  // Demonstration private commitments held in local component state for UI/UX testing
-  const [events, setEvents] = useState([
-    {
-      id: 'pe-01',
-      title: 'Doctor Appointment (Dental Clinic)',
-      eventDate: '2026-12-03', // Thursday
-      startTime: '14:30',
-      endTime: '15:30',
-      description: 'Annual dental checkup near Indiranagar',
-      reminderMinutes: 30,
-      clashWithAcademic: true,
-      clashDetails: 'Simulated overlap with CS509 Web Tech Laboratory (14:00 – 16:00)',
-    },
-    {
-      id: 'pe-02',
-      title: 'IEEE Student Branch Executive Meeting',
-      eventDate: '2026-12-02', // Wednesday
-      startTime: '17:00',
-      endTime: '18:30',
-      description: 'Discuss upcoming Hackathon and Mini-Project exhibits',
-      reminderMinutes: 15,
-      clashWithAcademic: false,
-      clashDetails: null,
-    },
-    {
-      id: 'pe-03',
-      title: 'GATE 2027 Algorithms Study Group',
-      eventDate: '2026-12-05', // Saturday
-      startTime: '10:00',
-      endTime: '12:00',
-      description: 'Review Dynamic Programming and NP-Completeness reductions',
-      reminderMinutes: 15,
-      clashWithAcademic: false,
-      clashDetails: null,
-    },
-  ]);
+  const [events, setEvents] = useState([]);
+  const [timetables, setTimetables] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
 
+  // Form / Modal
   const [showAddModal, setShowAddModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newDate, setNewDate] = useState('2026-12-04');
-  const [newStartTime, setNewStartTime] = useState('16:30');
-  const [newEndTime, setNewEndTime] = useState('17:30');
+  const [newDate, setNewDate] = useState(new Date().toISOString().split('T')[0]);
+  const [newStartTime, setNewStartTime] = useState('14:30');
+  const [newEndTime, setNewEndTime] = useState('15:30');
   const [newDesc, setNewDesc] = useState('');
+  const [newReminder, setNewReminder] = useState(15);
 
-  const handleAddEvent = (e) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
-
-    const newEvt = {
-      id: `pe-${Date.now()}`,
-      title: newTitle.trim(),
-      eventDate: newDate,
-      startTime: newStartTime,
-      endTime: newEndTime,
-      description: newDesc.trim() || 'Personal schedule item',
-      reminderMinutes: 15,
-      clashWithAcademic: false,
-      clashDetails: null,
-    };
-
-    setEvents([newEvt, ...events]);
-    setNewTitle('');
-    setNewDesc('');
-    setShowAddModal(false);
+  const loadEvents = async () => {
+    setIsLoading(true);
+    setErrorMsg(null);
+    try {
+      const [userEvents, ttList] = await Promise.all([
+        apiGetPersonalEvents(accessToken).catch(() => []),
+        apiListTimetables({}, accessToken).catch(() => []),
+      ]);
+      setEvents(Array.isArray(userEvents) ? userEvents : []);
+      setTimetables(Array.isArray(ttList) ? ttList : []);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to load personal events');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleDeleteEvent = (id) => {
-    setEvents(events.filter((e) => e.id !== id));
+  useEffect(() => {
+    loadEvents();
+  }, [accessToken]);
+
+  const handleCreateEvent = async (e) => {
+    e.preventDefault();
+    try {
+      await apiCreatePersonalEvent({
+        title: newTitle,
+        description: newDesc,
+        eventDate: newDate,
+        startTime: newStartTime,
+        endTime: newEndTime,
+        reminderMinutes: Number(newReminder),
+      }, accessToken);
+
+      setSuccessMsg(`Personal event '${newTitle}' saved.`);
+      setShowAddModal(false);
+      setNewTitle('');
+      setNewDesc('');
+      loadEvents();
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
+  };
+
+  const handleDeleteEvent = async (id) => {
+    try {
+      await apiDeletePersonalEvent(id, accessToken);
+      setSuccessMsg('Personal event deleted.');
+      loadEvents();
+    } catch (err) {
+      setErrorMsg(err.message);
+    }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%', minWidth: 0, overflowX: 'hidden' }}>
-      {/* Demonstration Data Advisory Notice */}
+    <div style={{ padding: '1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '2rem', color: 'var(--color-burgundy)', margin: 0 }}>
+            Personal Workspace
+          </h1>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.95rem', marginTop: '0.25rem' }}>
+            Private Commitments, Schedule Sync & Autonomous Conflict Intelligence
+          </p>
+        </div>
+
+        <button
+          onClick={() => setShowAddModal(true)}
+          style={{
+            padding: '0.6rem 1.25rem',
+            backgroundColor: 'var(--color-burgundy)',
+            color: '#fff',
+            borderRadius: '6px',
+            border: 'none',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          + Add Commitment
+        </button>
+      </div>
+
+      {/* Security Invariant Callout */}
       <div
         style={{
-          background: 'var(--color-warning-bg)',
-          border: '1px solid var(--color-warning-border)',
-          borderRadius: '6px',
-          padding: '0.85rem 1.25rem',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '0.75rem',
-          fontSize: '0.8rem',
-          lineHeight: 1.45,
-          color: 'var(--color-warning)',
-          wordBreak: 'break-word',
+          padding: '1rem',
+          backgroundColor: 'var(--color-canvas-subtle)',
+          borderRadius: '8px',
+          border: '1px solid var(--color-border)',
+          marginBottom: '1.5rem',
+          fontSize: '0.875rem',
         }}
       >
-        <span className="badge badge-warning" style={{ flexShrink: 0, marginTop: '0.1rem' }}>
-          LOCAL SESSION STATE
-        </span>
-        <div>
-          <strong>Demonstration Calendar:</strong> The personal commitments and timetable clash alerts below are stored in local component state for interface evaluation. Live database operations against the MongoDB <code>personal_events</code> collection will be integrated in Phase 12 (Personal Workspace Engine).
-        </div>
+        <span style={{ fontWeight: 600, color: 'var(--color-burgundy)' }}>Strict Isolation Invariant: </span>
+        Personal commitments belong exclusively to your user ID ({user?.id || 'Authenticated User'}).
+        Zero institutional administrator access is granted to your private records.
       </div>
 
-      {/* Workspace Header */}
-      <div className="editorial-card" style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="editorial-kicker" style={{ marginBottom: '0.25rem' }}>Independently Owned User Schedule</div>
-            <h2 style={{ fontSize: 'clamp(1.35rem, 3.5vw, 1.75rem)', color: 'var(--color-text-primary)' }}>
-              Personal Workspace &amp; Private Calendar
-            </h2>
-            <p className="editorial-caption" style={{ marginTop: '0.35rem' }}>
-              Your private scheduling workspace strictly isolated from institutional records. Personal events remain entirely confidential while enabling local conflict checking against institutional timetables.
-            </p>
-          </div>
-
-          <div>
-            <button onClick={() => setShowAddModal(true)} className="btn-editorial-primary" style={{ whiteSpace: 'nowrap' }}>
-              + New Private Event
-            </button>
-          </div>
+      {/* Notifications */}
+      {successMsg && (
+        <div style={{ padding: '0.75rem 1rem', marginBottom: '1rem', backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)', border: '1px solid var(--color-success-border)', borderRadius: '6px' }}>
+          {successMsg}
         </div>
-
-        {/* Privacy & Schema Invariant Notice */}
-        <div
-          style={{
-            marginTop: '1.25rem',
-            padding: '1rem 1.25rem',
-            background: 'var(--color-canvas-subtle)',
-            borderRadius: '6px',
-            border: '1px solid var(--color-border)',
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '1rem',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div
-            style={{
-              padding: '0.35rem 0.6rem',
-              borderRadius: '4px',
-              background: 'var(--color-burgundy-subtle)',
-              color: 'var(--color-burgundy)',
-              fontWeight: '700',
-              fontSize: '0.78rem',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            PRIVACY INVARIANT
-          </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)', lineHeight: 1.5, flex: 1, minWidth: '240px' }}>
-            <strong>Strict Single-User Ownership:</strong> As verified in our Phase 3 DBMS design and Phase 4 review, the <code>personal_events</code> collection is partitioned strictly by <code>userId</code> and contains zero institutional keys (<code>no institutionId</code>). Institutional administrators, coordinators, and super administrators possess zero read access to these records.
-          </div>
+      )}
+      {errorMsg && (
+        <div style={{ padding: '0.75rem 1rem', marginBottom: '1rem', backgroundColor: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: '1px solid var(--color-danger-border)', borderRadius: '6px' }}>
+          {errorMsg}
         </div>
-      </div>
+      )}
 
-      {/* Events Grid & Conflict Detection */}
-      <div className="editorial-card" style={{ padding: 0, overflow: 'hidden', width: '100%', minWidth: 0 }}>
-        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h3 style={{ fontSize: '1.15rem', color: 'var(--color-text-primary)' }}>
-              Upcoming Private Commitments ({events.length})
-            </h3>
-            <span className="editorial-caption">
-              Client-side conflict detection evaluated against institutional class timetable.
-            </span>
+      {/* Events List */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        {events.length === 0 ? (
+          <div style={{ padding: '3rem', textAlign: 'center', backgroundColor: 'var(--color-surface)', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
+            <p style={{ color: 'var(--color-text-muted)', margin: 0 }}>No personal commitments logged yet.</p>
           </div>
-          <span className="badge badge-warning">SAMPLE DEMO STATE</span>
-        </div>
+        ) : (
+          events.map((evt) => (
+            <div
+              key={evt.id}
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                padding: '1.25rem',
+                borderRadius: '8px',
+                border: '1px solid var(--color-border)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '1rem',
+              }}
+            >
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--color-text-primary)' }}>{evt.title}</h3>
+                  <span style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '4px', backgroundColor: 'var(--color-canvas-subtle)', color: 'var(--color-text-secondary)', fontWeight: 600 }}>
+                    {evt.eventDate}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--color-brass)', marginTop: '0.25rem', fontWeight: 600 }}>
+                  ⏰ {evt.startTime} – {evt.endTime} ({evt.reminderMinutes}m reminder)
+                </div>
+                {evt.description && (
+                  <p style={{ margin: '0.4rem 0 0 0', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
+                    {evt.description}
+                  </p>
+                )}
+              </div>
 
-        <div style={{ padding: '1.5rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.25rem' }}>
-            {events.map((evt) => (
-              <div
-                key={evt.id}
+              <button
+                onClick={() => handleDeleteEvent(evt.id)}
                 style={{
-                  background: 'var(--color-surface)',
-                  border: `1px solid ${evt.clashWithAcademic ? 'var(--color-danger-border)' : 'var(--color-border)'}`,
-                  borderRadius: '6px',
-                  padding: '1.25rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  boxShadow: 'var(--shadow-subtle)',
-                  position: 'relative',
-                  minWidth: 0,
-                  boxSizing: 'border-box',
+                  padding: '0.4rem 0.8rem',
+                  backgroundColor: 'var(--color-canvas-subtle)',
+                  color: 'var(--color-danger)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '4px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
                 }}
               >
-                {/* Clash alert strip if overlapping */}
-                {evt.clashWithAcademic && (
-                  <div
-                    style={{
-                      background: 'var(--color-danger-bg)',
-                      borderBottom: '1px solid var(--color-danger-border)',
-                      margin: '-1.25rem -1.25rem 1rem -1.25rem',
-                      padding: '0.45rem 1rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      fontSize: '0.72rem',
-                      fontWeight: '600',
-                      color: 'var(--color-danger)',
-                      borderTopLeftRadius: '5px',
-                      borderTopRightRadius: '5px',
-                    }}
-                  >
-                    <span>⚠ SIMULATED ACADEMIC CLASH</span>
-                  </div>
-                )}
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <h4 style={{ fontSize: '0.95rem', color: 'var(--color-text-primary)', fontWeight: '600', wordBreak: 'break-word', flex: 1 }}>
-                      {evt.title}
-                    </h4>
-                    <span className="badge badge-neutral" style={{ fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
-                      {evt.startTime} – {evt.endTime}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '0.75rem' }}>
-                    Date: <strong>{evt.eventDate}</strong> &bull; Reminder: {evt.reminderMinutes} mins prior
-                  </div>
-
-                  {evt.description && (
-                    <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', lineHeight: 1.45, marginBottom: '0.75rem', wordBreak: 'break-word' }}>
-                      {evt.description}
-                    </p>
-                  )}
-
-                  {evt.clashWithAcademic && (
-                    <div
-                      style={{
-                        padding: '0.5rem 0.75rem',
-                        background: 'var(--color-danger-bg)',
-                        borderRadius: '4px',
-                        fontSize: '0.72rem',
-                        color: 'var(--color-danger)',
-                        marginBottom: '0.75rem',
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      {evt.clashDetails}
-                    </div>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.75rem', borderTop: '1px solid var(--color-border-subtle)' }}>
-                  <button
-                    onClick={() => handleDeleteEvent(evt.id)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--color-danger)',
-                      fontSize: '0.72rem',
-                      cursor: 'pointer',
-                      padding: '0.2rem 0.5rem',
-                    }}
-                  >
-                    Delete Event
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Modal: Add New Personal Event */}
-      {showAddModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(28, 25, 23, 0.6)',
-            zIndex: 100,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem',
-          }}
-          onClick={() => setShowAddModal(false)}
-        >
-          <div
-            className="editorial-card"
-            style={{ width: '100%', maxWidth: '480px', padding: '2rem', boxSizing: 'border-box' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="editorial-card-header">
-              <div>
-                <div className="editorial-kicker">Confidential Event Scheduling</div>
-                <h3 style={{ fontSize: '1.35rem', color: 'var(--color-text-primary)' }}>New Private Event</h3>
-              </div>
-              <button onClick={() => setShowAddModal(false)} className="btn-editorial-subtle">
-                &times;
+                Delete
               </button>
             </div>
+          ))
+        )}
+      </div>
 
-            <form onSubmit={handleAddEvent}>
-              <div className="form-group">
-                <label className="form-label" htmlFor="evtTitle">
-                  Event Title
-                </label>
+      {/* Modal: Add Commitment */}
+      {showAddModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+          <div style={{ backgroundColor: 'var(--color-surface)', padding: '2rem', borderRadius: '8px', width: '440px', maxWidth: '90%' }}>
+            <h3 style={{ margin: '0 0 1rem 0', fontFamily: 'var(--font-serif)', color: 'var(--color-burgundy)' }}>Add Personal Commitment</h3>
+            <form onSubmit={handleCreateEvent}>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Title</label>
                 <input
-                  id="evtTitle"
                   type="text"
-                  className="form-input"
-                  placeholder="e.g. Off-Campus Seminar / Doctor Appointment"
+                  required
+                  placeholder="e.g. Doctor Appointment"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  required
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
                 />
               </div>
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="evtDate">
-                  Event Date
-                </label>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Event Date</label>
                 <input
-                  id="evtDate"
                   type="date"
-                  className="form-input"
+                  required
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
-                  required
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
                 />
               </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }} className="form-group">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
                 <div>
-                  <label className="form-label" htmlFor="evtStartTime">
-                    Start Time
-                  </label>
+                  <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Start Time (HH:mm)</label>
                   <input
-                    id="evtStartTime"
-                    type="time"
-                    className="form-input"
+                    type="text"
+                    pattern="^(?:[01]\d|2[0-3]):[0-5]\d$"
+                    required
                     value={newStartTime}
                     onChange={(e) => setNewStartTime(e.target.value)}
-                    required
+                    style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
                   />
                 </div>
                 <div>
-                  <label className="form-label" htmlFor="evtEndTime">
-                    End Time
-                  </label>
+                  <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>End Time (HH:mm)</label>
                   <input
-                    id="evtEndTime"
-                    type="time"
-                    className="form-input"
+                    type="text"
+                    pattern="^(?:[01]\d|2[0-3]):[0-5]\d$"
+                    required
                     value={newEndTime}
                     onChange={(e) => setNewEndTime(e.target.value)}
-                    required
+                    style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
                   />
                 </div>
               </div>
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="evtDesc">
-                  Description / Private Notes (Optional)
-                </label>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>Description</label>
                 <textarea
-                  id="evtDesc"
-                  className="form-textarea"
-                  rows={2}
-                  placeholder="Private details (strictly isolated in personal_events)"
+                  rows="2"
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border)' }}
                 />
               </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.5rem' }}>
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="btn-editorial-secondary"
+                  style={{ padding: '0.5rem 1rem', background: 'none', border: '1px solid var(--color-border)', borderRadius: '4px', cursor: 'pointer' }}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn-editorial-primary">
-                  Save to Demo Calendar
+                <button
+                  type="submit"
+                  style={{ padding: '0.5rem 1rem', backgroundColor: 'var(--color-burgundy)', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Save Commitment
                 </button>
               </div>
             </form>

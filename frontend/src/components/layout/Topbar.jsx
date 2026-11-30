@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth, ROLES } from '../../context/AuthContext';
+import { apiGetInstitutions } from '../../api/client';
 
 export default function Topbar({
   activeWorkspace,
@@ -8,7 +9,9 @@ export default function Topbar({
   healthData,
   healthStatus,
 }) {
-  const { activeRole } = useAuth();
+  const { activeRole, accessToken, targetInstitutionId, setTargetInstitutionId } = useAuth();
+  const [institutions, setInstitutions] = useState([]);
+
   const currentRoleInfo = (activeRole && ROLES[activeRole]) ? ROLES[activeRole] : {
     key: 'AUTHENTICATED_USER',
     label: 'Authenticated User',
@@ -23,7 +26,17 @@ export default function Topbar({
 
   const ws = workspaceLabels[activeWorkspace] || workspaceLabels.education;
   const isUp = healthData?.status === 'UP';
-  const isMongoConnected = healthData?.mongoStatus === 'CONNECTED';
+
+  // Load institutions for Super Admin tenant switcher
+  useEffect(() => {
+    if (activeRole === 'SUPER_ADMIN' && accessToken) {
+      apiGetInstitutions(accessToken)
+        .then((data) => {
+          if (Array.isArray(data)) setInstitutions(data);
+        })
+        .catch(() => {});
+    }
+  }, [activeRole, accessToken]);
 
   return (
     <header
@@ -44,7 +57,6 @@ export default function Topbar({
     >
       {/* Left: Mobile Toggle & Breadcrumb Path */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
-        {/* Mobile Hamburger Button */}
         <button
           onClick={onToggleMobileSidebar}
           className="mobile-menu-toggle"
@@ -97,7 +109,34 @@ export default function Topbar({
       </div>
 
       {/* Right-Side Badges & Status */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0, flexWrap: 'wrap' }}>
+        {/* Super Admin Tenant Targeting Control */}
+        {activeRole === 'SUPER_ADMIN' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem' }}>
+            <span style={{ fontWeight: 600, color: 'var(--color-burgundy)' }}>Target:</span>
+            <select
+              value={targetInstitutionId || ''}
+              onChange={(e) => setTargetInstitutionId(e.target.value || null)}
+              style={{
+                padding: '0.25rem 0.5rem',
+                borderRadius: '4px',
+                border: '1px solid var(--color-burgundy-border)',
+                backgroundColor: 'var(--color-burgundy-subtle)',
+                color: 'var(--color-burgundy)',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+              }}
+            >
+              <option value="">🌐 GLOBAL Mode (Platform)</option>
+              {institutions.map((inst) => (
+                <option key={inst.id} value={inst.id}>
+                  🏛️ {inst.name} ({inst.code})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {/* Academic Calendar Context Pill */}
         <div
           className="topbar-context-pill"
@@ -112,7 +151,7 @@ export default function Topbar({
             whiteSpace: 'nowrap',
           }}
         >
-          AY 2026–2027 &bull; Sem V
+          AY 2026–2027 • Sem V
         </div>
 
         {/* Live Backend Connection Pill */}
@@ -139,21 +178,34 @@ export default function Topbar({
               width: '7px',
               height: '7px',
               borderRadius: '50%',
-              backgroundColor: isUp ? 'var(--color-success)' : 'var(--color-danger)',
+              backgroundColor: isUp ? '#10B981' : '#EF4444',
+              display: 'inline-block',
               flexShrink: 0,
             }}
           />
-          <span>
-            {healthStatus === 'loading' && 'Checking...'}
-            {healthStatus === 'error' && 'Backend Offline'}
-            {healthStatus === 'success' && (isMongoConnected ? 'Atlas Live' : 'Atlas Offline')}
-          </span>
+          {healthStatus === 'loading' ? 'Probing...' : isUp ? 'Backend UP' : 'Backend OFFLINE'}
         </button>
 
-        {/* Authenticated Role Badge */}
-        <span className={`badge ${currentRoleInfo.badge}`} style={{ whiteSpace: 'nowrap' }}>
-          {currentRoleInfo.label}
-        </span>
+        {/* Active Role Identity Pill */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            padding: '0.3rem 0.65rem',
+            borderRadius: '4px',
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-surface)',
+            fontSize: '0.72rem',
+            fontWeight: '600',
+            color: 'var(--color-text-primary)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <span className={`badge ${currentRoleInfo.badge}`} style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>
+            {currentRoleInfo.label}
+          </span>
+        </div>
       </div>
     </header>
   );
